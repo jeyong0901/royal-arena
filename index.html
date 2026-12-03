@@ -1,0 +1,4489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>로얄 아레나 3D: 온라인 에디션</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070b14;
+      --panel-bg: #131c31;
+      --elixir-main: #d946ef;
+      --blue-team: #3b82f6;
+      --red-team: #ef4444;
+      --gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 20%, #1e293b 0%, #04070f 100%);
+      color: #f8fafc;
+      font-family: 'Noto Sans KR', sans-serif;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      max-height: 940px;
+      background: #0b1222;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9), 0 0 0 2px #334155;
+      overflow: hidden;
+    }
+
+    @media (min-width: 560px) {
+      .game-shell {
+        border-radius: 24px;
+        height: 96dvh;
+      }
+    }
+
+    /* ===== TOP HUD ===== */
+    .top-hud {
+      height: 54px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border-bottom: 2px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .crown-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #475569;
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-family: 'Jua', sans-serif;
+      font-size: 18px;
+    }
+
+    .crown-blue { color: #60a5fa; text-shadow: 0 0 8px rgba(59,130,246,0.6); }
+    .crown-red { color: #f87171; text-shadow: 0 0 8px rgba(239,68,68,0.6); }
+    .crown-sep { color: #64748b; font-size: 14px; }
+
+    .timer-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 98px;
+    }
+
+    .timer-text {
+      font-family: 'Jua', sans-serif;
+      font-size: 20px;
+      letter-spacing: 1px;
+      color: #fef08a;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+      line-height: 1;
+    }
+
+    .timer-badge {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 8px;
+      border-radius: 8px;
+      margin-top: 2px;
+      background: #334155;
+      color: #e2e8f0;
+      transition: all 0.25s;
+    }
+
+    .timer-badge.double-elixir {
+      background: linear-gradient(90deg, #c026d3, #9333ea);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(217, 70, 239, 0.85);
+      animation: pulseGlow 0.85s infinite alternate;
+    }
+
+    .timer-badge.sudden-death {
+      background: linear-gradient(90deg, #dc2626, #ea580c);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+      animation: pulseGlow 0.5s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cam-btn {
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #334155, #1e293b);
+      color: #fde047;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 2px 0 #0f172a;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1.5px solid #475569;
+      background: linear-gradient(180deg, #334155, #1e293b);
+      color: #f8fafc;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 0 #0f172a;
+    }
+
+    .icon-btn:active, .cam-btn:active { transform: translateY(2px); box-shadow: none; }
+
+    /* ===== 3D ARENA VIEWPORT ===== */
+    .arena-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      background: #091324;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #threeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #threeCanvas:active { cursor: grabbing; }
+
+    .opponent-tag {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      border-radius: 10px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fca5a5;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .camera-hint {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 2px 7px;
+      font-size: 10px;
+      color: #94a3b8;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #hud3dLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 6;
+    }
+
+    .tower-hp-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .tower-hp-num {
+      font-family: 'Jua', sans-serif;
+      font-size: 11px;
+      color: #fff;
+      text-shadow: 0 1px 3px #000, 0 0 4px #000;
+      margin-bottom: 1px;
+      line-height: 1;
+    }
+
+    .tower-hp-bar {
+      width: 52px;
+      height: 7px;
+      background: rgba(9, 13, 22, 0.9);
+      border: 1.5px solid #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    }
+
+    .tower-hp-bar.king { width: 68px; height: 8px; }
+    .tower-hp-fill { height: 100%; width: 100%; transition: width 0.1s linear; }
+    .tower-hp-fill.blue { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+    .tower-hp-fill.red { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+    .unit-hp-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .unit-hp-bar {
+      width: 30px;
+      height: 4px;
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid #000;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .unit-hp-fill { height: 100%; width: 100%; }
+    .unit-hp-fill.blue { background: #60a5fa; }
+    .unit-hp-fill.red { background: #f87171; }
+
+    .charge-bar {
+      width: 28px;
+      height: 3px;
+      background: rgba(0,0,0,0.7);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .charge-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fef08a);
+    }
+
+    .float-dmg {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-family: 'Jua', sans-serif;
+      font-size: 15px;
+      font-weight: 900;
+      text-shadow: 0 2px 3px #000, 0 0 6px rgba(0,0,0,0.85);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .emote-bubble-3d {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: #ffffff;
+      border: 2.5px solid #1e293b;
+      border-radius: 16px;
+      padding: 4px 10px;
+      font-size: 26px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+      animation: popBubble 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .emote-bubble-3d::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 7px 0;
+      border-style: solid;
+      border-color: #ffffff transparent transparent;
+    }
+
+    @keyframes popBubble {
+      from { transform: translate(-50%, -80%) scale(0.3); opacity: 0; }
+      to { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+    }
+
+    /* Emote UI */
+    .emote-trigger {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid #fbbf24;
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 12;
+    }
+
+    .emote-menu {
+      position: absolute;
+      left: 56px;
+      bottom: 10px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #fbbf24;
+      border-radius: 24px;
+      padding: 4px 8px;
+      display: flex;
+      gap: 6px;
+      z-index: 13;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-10px) scale(0.9);
+      transition: all 0.18s ease;
+    }
+
+    .emote-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .emote-item {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #1e293b;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .event-banner {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      background: linear-gradient(90deg, rgba(15,23,42,0.05), rgba(15,23,42,0.94) 20%, rgba(15,23,42,0.94) 80%, rgba(15,23,42,0.05));
+      border-top: 2px solid #fbbf24;
+      border-bottom: 2px solid #fbbf24;
+      width: 100%;
+      padding: 11px 16px;
+      text-align: center;
+      font-family: 'Jua', sans-serif;
+      font-size: 26px;
+      color: #fde047;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.95);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 15;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .event-banner.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* ===== BOTTOM DECK & ELIXIR PANEL ===== */
+    .bottom-panel {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border-top: 2px solid #334155;
+      padding: 8px 8px 10px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .elixir-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .elixir-drop {
+      width: 30px;
+      height: 30px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      background: radial-gradient(circle at 35% 30%, #f5d0fe, #d946ef 55%, #86198f 100%);
+      border: 2px solid #f0abfc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Jua', sans-serif;
+      font-size: 16px;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+      box-shadow: 0 0 12px rgba(217, 70, 239, 0.55);
+      flex-shrink: 0;
+    }
+
+    .elixir-track {
+      position: relative;
+      flex: 1;
+      height: 20px;
+      background: #090d16;
+      border-radius: 10px;
+      border: 2px solid #334155;
+      overflow: hidden;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.85);
+    }
+
+    .elixir-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #a21caf, #d946ef, #e879f9);
+      border-radius: 8px;
+      transition: width 0.05s linear;
+    }
+
+    .elixir-track.double-mode {
+      border-color: #e879f9;
+      box-shadow: 0 0 14px rgba(217, 70, 239, 0.85), inset 0 2px 5px rgba(0,0,0,0.6);
+    }
+
+    .elixir-ticks {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      pointer-events: none;
+    }
+
+    .elixir-tick {
+      flex: 1;
+      border-right: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .elixir-tick:last-child { border-right: none; }
+
+    .cards-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 102px;
+    }
+
+    .next-card-wrap {
+      width: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .next-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .next-card {
+      width: 46px;
+      height: 62px;
+      border-radius: 9px;
+      background: #1e293b;
+      border: 2px solid #475569;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.9;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .next-card canvas {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+    }
+
+    .next-card .card-cost {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 17px;
+      height: 17px;
+      font-size: 10px;
+    }
+
+    .hand-slots {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      height: 100%;
+      align-items: end;
+    }
+
+    .card-btn {
+      position: relative;
+      height: 94px;
+      border-radius: 12px;
+      border: 2.5px solid #64748b;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 2px 5px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s, box-shadow 0.14s;
+      box-shadow: 0 4px 0 #090d16;
+      touch-action: none;
+    }
+
+    .card-btn.selected {
+      transform: translateY(-10px) scale(1.04);
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.78), 0 6px 0 #090d16;
+      z-index: 3;
+    }
+
+    .card-btn.unaffordable {
+      filter: grayscale(0.85) brightness(0.56);
+      border-color: #334155;
+    }
+
+    .card-cost {
+      position: absolute;
+      top: -7px;
+      left: -5px;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f5d0fe, #d946ef 60%, #86198f 100%);
+      border: 1.5px solid #fff;
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.75);
+      z-index: 2;
+    }
+
+    .card-hotkey {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      font-size: 9px;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .card-art-canvas {
+      width: 48px;
+      height: 46px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: #0f172a;
+      margin-top: 2px;
+    }
+
+    .card-name {
+      font-size: 11px;
+      font-weight: 900;
+      color: #f8fafc;
+      text-align: center;
+      line-height: 1.1;
+      white-space: nowrap;
+      letter-spacing: -0.4px;
+    }
+
+    .card-type-tag {
+      font-size: 9px;
+      color: #cbd5e1;
+      background: rgba(0,0,0,0.45);
+      padding: 1px 5px;
+      border-radius: 6px;
+    }
+
+    /* ===== LOBBY, DECK BUILDER & OVERLAYS ===== */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 10, 20, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 40;
+      transition: opacity 0.22s;
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .lobby-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      max-height: 860px;
+      background: linear-gradient(180deg, #17223b 0%, #0c1324 100%);
+      border: 2px solid #334155;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 65px rgba(0,0,0,0.85);
+    }
+
+    .lobby-header {
+      padding: 14px 16px 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border-bottom: 1.5px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lobby-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .game-title {
+      font-family: 'Jua', sans-serif;
+      font-size: 25px;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.7));
+    }
+
+    .online-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .online-pill.offline {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: #f59e0b;
+      color: #fcd34d;
+    }
+
+    .profile-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 6px 10px;
+    }
+
+    .nick-input {
+      flex: 1;
+      min-width: 0;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 5px 8px;
+      color: #f8fafc;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .nick-input:focus { border-color: #fbbf24; }
+
+    .trophy-badge {
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid #fbbf24;
+      color: #fde047;
+      font-family: 'Jua', sans-serif;
+      font-size: 14px;
+      padding: 4px 9px;
+      border-radius: 9px;
+      white-space: nowrap;
+    }
+
+    .record-badge {
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Lobby Tabs */
+    .lobby-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: #0f172a;
+      border-bottom: 1.5px solid #334155;
+    }
+
+    .lobby-tab {
+      padding: 11px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: 'Jua', sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.15s;
+    }
+
+    .lobby-tab.active {
+      color: #fde047;
+      background: rgba(30, 41, 59, 0.65);
+      border-bottom-color: #fbbf24;
+    }
+
+    .lobby-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lobby-body::-webkit-scrollbar { width: 5px; }
+    .lobby-body::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+    .mode-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #334155;
+      border-radius: 16px;
+      padding: 13px;
+    }
+
+    .mode-card-title {
+      font-family: 'Jua', sans-serif;
+      font-size: 17px;
+      color: #f8fafc;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-card-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .diff-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .diff-btn {
+      padding: 8px 4px;
+      border-radius: 10px;
+      border: 1.5px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .diff-btn.active {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      color: #fff;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 2px solid #fde047;
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 17px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #92400e;
+      transition: transform 0.1s;
+    }
+    .action-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #92400e; }
+
+    .action-btn.blue {
+      border-color: #93c5fd;
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+      box-shadow: 0 4px 0 #1e3a8a;
+    }
+    .action-btn.blue:active { box-shadow: 0 1px 0 #1e3a8a; }
+
+    .action-btn.purple {
+      border-color: #f0abfc;
+      background: linear-gradient(180deg, #c026d3 0%, #86198f 100%);
+      box-shadow: 0 4px 0 #4a044e;
+    }
+    .action-btn.purple:active { box-shadow: 0 1px 0 #4a044e; }
+
+    .room-join-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .code-input {
+      width: 118px;
+      background: #1e293b;
+      border: 1.5px solid #475569;
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: #fde047;
+      font-family: 'Jua', sans-serif;
+      font-size: 17px;
+      text-align: center;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    /* Waiting Room Box */
+    .waiting-box {
+      background: rgba(30, 41, 59, 0.95);
+      border: 2px solid #fbbf24;
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .room-code-big {
+      font-family: 'Jua', sans-serif;
+      font-size: 32px;
+      letter-spacing: 5px;
+      color: #fde047;
+      margin: 6px 0;
+      text-shadow: 0 2px 8px rgba(251, 191, 36, 0.4);
+    }
+
+    .share-url-box {
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 11px;
+      color: #94a3b8;
+      word-break: break-all;
+      margin: 8px 0;
+    }
+
+    /* Deck Builder Grid */
+    .deck-summary-bar {
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .deck-summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .selected-deck-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .mini-deck-slot {
+      background: #1e293b;
+      border: 1.5px solid #60a5fa;
+      border-radius: 10px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .mini-deck-slot canvas {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+    }
+
+    .mini-deck-slot span {
+      font-size: 10px;
+      font-weight: 800;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .card-inspect-box {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #475569;
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .inspect-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 900;
+      color: #fde047;
+      font-size: 14px;
+    }
+
+    .inspect-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: #cbd5e1;
+      font-size: 11px;
+    }
+
+    .pool-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .pool-card {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 11px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+
+    .pool-card.in-deck {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+    }
+
+    .pool-card canvas {
+      width: 44px;
+      height: 44px;
+      border-radius: 7px;
+    }
+
+    .pool-card-name {
+      font-size: 10px;
+      font-weight: 800;
+      margin-top: 3px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .pool-card-cost {
+      position: absolute;
+      top: -5px;
+      left: -4px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #d946ef;
+      border: 1.5px solid #fff;
+      font-family: 'Jua', sans-serif;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Toast Notification */
+    .toast-msg {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid #fbbf24;
+      color: #fef08a;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.7);
+    }
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Pause / Result Modal */
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2.5px solid #475569;
+      border-radius: 22px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+    }
+
+    .result-title {
+      font-family: 'Jua', sans-serif;
+      font-size: 38px;
+      margin-bottom: 6px;
+    }
+    .result-title.win { color: #fde047; text-shadow: 0 0 16px rgba(250, 204, 21, 0.65); }
+    .result-title.lose { color: #f87171; text-shadow: 0 0 16px rgba(248, 113, 113, 0.55); }
+    .result-title.draw { color: #94a3b8; }
+
+    .trophy-delta {
+      font-family: 'Jua', sans-serif;
+      font-size: 18px;
+      color: #fbbf24;
+      margin-bottom: 10px;
+    }
+
+    .result-crowns {
+      font-family: 'Jua', sans-serif;
+      font-size: 28px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+
+    .stat-val {
+      font-family: 'Jua', sans-serif;
+      font-size: 20px;
+      color: #38bdf8;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      padding: 11px;
+      margin-top: 10px;
+      border-radius: 12px;
+      border: 1.5px solid #475569;
+      background: #334155;
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-msg" id="toastMsg">알림 메시지</div>
+
+  <div class="game-shell">
+    <!-- TOP HUD -->
+    <div class="top-hud">
+      <div class="crown-box">
+        <span class="crown-blue">👑 <span id="blueCrowns">0</span></span>
+        <span class="crown-sep">:</span>
+        <span class="crown-red"><span id="redCrowns">0</span> 👑</span>
+      </div>
+
+      <div class="timer-box">
+        <div class="timer-text" id="timerDisplay">03:00</div>
+        <div class="timer-badge" id="phaseBadge">일반 전투</div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="cam-btn" id="camBtn" title="카메라 시점 전환">🎥 전술뷰</button>
+        <button class="icon-btn" id="soundBtn" title="효과음 켜기/끄기">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="메뉴/항복">⚙️</button>
+      </div>
+    </div>
+
+    <!-- 3D ARENA VIEWPORT -->
+    <div class="arena-wrapper" id="arenaWrapper">
+      <canvas id="threeCanvas"></canvas>
+      <div id="hud3dLayer"></div>
+
+      <div class="opponent-tag" id="opponentTag">⚔️ 상대: AI 사령관</div>
+      <div class="camera-hint">드래그: 시점 회전 · 휠: 줌</div>
+
+      <button class="emote-trigger" id="emoteTrigger" title="킹 이모티콘">😄</button>
+      <div class="emote-menu" id="emoteMenu">
+        <button class="emote-item" data-emote="😄">😄</button>
+        <button class="emote-item" data-emote="😠">😠</button>
+        <button class="emote-item" data-emote="😭">😭</button>
+        <button class="emote-item" data-emote="👍">👍</button>
+      </div>
+
+      <div class="event-banner" id="eventBanner">2x 엘릭서!</div>
+    </div>
+
+    <!-- BOTTOM ELIXIR & DECK -->
+    <div class="bottom-panel">
+      <div class="elixir-row">
+        <div class="elixir-drop" id="elixirNum">5</div>
+        <div class="elixir-track" id="elixirTrack">
+          <div class="elixir-fill" id="elixirFill"></div>
+          <div class="elixir-ticks">
+            <div class="elixir-tick"></div><div class="elixir-tick"></div>
+            <div class="elixir-tick"></div><div class="elixir-tick"></div>
+            <div class="elixir-tick"></div><div class="elixir-tick"></div>
+            <div class="elixir-tick"></div><div class="elixir-tick"></div>
+            <div class="elixir-tick"></div><div class="elixir-tick"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cards-row">
+        <div class="next-card-wrap">
+          <span class="next-label">다음</span>
+          <div class="next-card" id="nextCardSlot">
+            <div class="card-cost" id="nextCardCost">3</div>
+            <canvas id="nextCardCanvas" width="84" height="84"></canvas>
+          </div>
+        </div>
+        <div class="hand-slots" id="handSlots"></div>
+      </div>
+    </div>
+
+    <!-- MAIN LOBBY & DECK BUILDER OVERLAY -->
+    <div class="overlay" id="lobbyOverlay">
+      <div class="lobby-shell">
+        <div class="lobby-header">
+          <div class="lobby-title-row">
+            <div class="game-title">👑 로얄 아레나 3D</div>
+            <div class="online-pill" id="onlineStatusPill">🟢 온라인 연결 중...</div>
+          </div>
+          <div class="profile-bar">
+            <input type="text" class="nick-input" id="nicknameInput" maxlength="12" placeholder="닉네임 입력" />
+            <div class="trophy-badge">🏆 <span id="profileTrophies">1000</span></div>
+            <div class="record-badge" id="profileRecord">0승 0패</div>
+          </div>
+        </div>
+
+        <div class="lobby-tabs">
+          <button class="lobby-tab active" data-tab="battle">⚔️ 대전 모드</button>
+          <button class="lobby-tab" data-tab="deck">🃏 덱 편성 (8/8)</button>
+        </div>
+
+        <!-- TAB 1: BATTLE MODES -->
+        <div class="lobby-body" id="tabBattle">
+          <!-- Waiting Room Panel (Hidden until room created/searching) -->
+          <div class="waiting-box hidden" id="waitingRoomBox">
+            <div style="font-size:13px; color:#93c5fd; font-weight:800;" id="waitingTitle">상대방 접속 대기 중...</div>
+            <div class="room-code-big" id="waitingRoomCode">------</div>
+            <div class="share-url-box" id="waitingShareUrl">https://...</div>
+            <div class="btn-row">
+              <button class="action-btn blue" id="copyInviteBtn" style="font-size:14px;">🔗 초대 URL 복사</button>
+              <button class="action-btn" id="cancelRoomBtn" style="font-size:14px; background:#475569; border-color:#94a3b8; box-shadow:0 4px 0 #1e293b;">취소</button>
+            </div>
+          </div>
+
+          <!-- 1. Online Quick Match -->
+          <div class="mode-card">
+            <div class="mode-card-title">
+              <span>🌐 온라인 빠른 매칭</span>
+              <span style="font-size:11px; color:#c084fc;">실시간 PvP</span>
+            </div>
+            <div class="mode-card-desc">현재 접속 중인 전 세계 플레이어와 자동으로 매칭되어 실시간 3D 대전을 펼칩니다.</div>
+            <button class="action-btn purple" id="quickMatchBtn" style="width:100%;">⚡ 빠른 대전 찾기</button>
+          </div>
+
+          <!-- 2. Online Friend Match & URL Invite -->
+          <div class="mode-card">
+            <div class="mode-card-title">
+              <span>🤝 친구 초대 & 방 코드 대전</span>
+              <span style="font-size:11px; color:#60a5fa;">URL 공유</span>
+            </div>
+            <div class="mode-card-desc">방을 만들고 초대 링크를 친구에게 보내면 클릭 한 번으로 즉시 같은 아레나에 입장합니다.</div>
+            <button class="action-btn blue" id="createFriendRoomBtn" style="width:100%;">🏰 초대 방 만들기</button>
+            <div class="room-join-row">
+              <input type="text" class="code-input" id="joinCodeInput" maxlength="6" placeholder="방 코드" />
+              <button class="action-btn" id="joinRoomBtn" style="font-size:15px;">입장하기</button>
+            </div>
+          </div>
+
+          <!-- 3. Single Player AI Match -->
+          <div class="mode-card">
+            <div class="mode-card-title">
+              <span>🤖 AI 연습 대전</span>
+              <span style="font-size:11px; color:#fbbf24;">즉시 시작</span>
+            </div>
+            <div class="mode-card-desc">대기 시간 없이 AI 사령관과 덱을 테스트해 보세요. (단축키 1~4번 카드 선택 지원)</div>
+            <div class="diff-group" id="diffGroup">
+              <button class="diff-btn" data-diff="easy">초급 AI</button>
+              <button class="diff-btn active" data-diff="normal">중급 AI</button>
+              <button class="diff-btn" data-diff="hard">고수 AI</button>
+            </div>
+            <button class="action-btn" id="startAiBtn" style="width:100%;">⚔️ AI 전투 시작!</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: CUSTOM 8-CARD DECK BUILDER -->
+        <div class="lobby-body hidden" id="tabDeck">
+          <div class="deck-summary-bar">
+            <div class="deck-summary-top">
+              <span>내 전투 덱 (<span id="deckCountText">8</span>/8)</span>
+              <span style="color:#e879f9;">💧 평균 엘릭서: <span id="avgElixirText">3.8</span></span>
+            </div>
+            <div class="selected-deck-grid" id="selectedDeckGrid"></div>
+          </div>
+
+          <div class="card-inspect-box" id="cardInspectBox">
+            <div class="inspect-header">
+              <span id="inspectName">카드를 터치해 스탯 확인</span>
+              <span id="inspectCost" style="color:#e879f9;"></span>
+            </div>
+            <div class="inspect-stats" id="inspectStats">아래 16종 카드 중 8장을 선택해 나만의 덱을 완성하세요!</div>
+          </div>
+
+          <div class="pool-grid" id="cardPoolGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE / SURRENDER OVERLAY -->
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="modal-card">
+        <div class="game-title" style="font-size: 28px; margin-bottom:8px;">⚙️ 전투 메뉴</div>
+        <p style="color:#94a3b8; font-size:13px; margin-bottom: 18px;" id="pauseSubtitle">전장을 계속 지휘하거나 로비로 돌아갑니다.</p>
+        <button class="action-btn" id="resumeBtn" style="width:100%;">계속하기</button>
+        <button class="secondary-btn" id="quitToMenuBtn">항복 / 로비로 나가기</button>
+      </div>
+    </div>
+
+    <!-- RESULT OVERLAY -->
+    <div class="overlay hidden" id="resultOverlay">
+      <div class="modal-card">
+        <div class="result-title win" id="resultTitle">🏆 승리!</div>
+        <div class="trophy-delta" id="resultTrophyDelta">+30 🏆</div>
+        <div class="result-crowns">
+          <span style="color:#60a5fa;">👑 <span id="resBlueCrowns">0</span></span>
+          <span style="color:#64748b; font-size:18px;">VS</span>
+          <span style="color:#f87171;"><span id="resRedCrowns">0</span> 👑</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-val" id="statElixir">0</div>
+            <div class="stat-lbl">사용한 엘릭서</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statUnits">0</div>
+            <div class="stat-lbl">소환한 카드</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statTowers">0</div>
+            <div class="stat-lbl">파괴한 타워</div>
+          </div>
+        </div>
+
+        <button class="action-btn" id="backToLobbyBtn" style="width:100%;">로비로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      onSnapshot, collection, getDocs, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* =========================================================================
+       1. FIREBASE ONLINE MULTIPLAYER & PROFILE SERVICE
+       ========================================================================= */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'royale-arena-3d-online';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let onlineReady = false;
+
+    const DEFAULT_DECK = ['knight', 'archers', 'skarmy', 'arrows', 'cannon', 'musketeer', 'hog', 'fireball'];
+    let playerProfile = {
+      nickname: '로얄기사#' + Math.floor(100 + Math.random() * 900),
+      trophies: 1000,
+      wins: 0,
+      losses: 0,
+      deck: [...DEFAULT_DECK]
+    };
+
+    const mp = {
+      active: false,
+      role: 'none',       // 'host' | 'guest' | 'none'
+      roomId: null,
+      opponentName: '상대 플레이어',
+      unsubRoom: null,
+      unsubActions: null,
+      processedActionIds: new Set(),
+      syncAccum: 0
+    };
+
+    function showToast(msg, duration = 2400) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    async function initFirebaseService() {
+      const pill = document.getElementById('onlineStatusPill');
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          throw new Error('Firebase config missing');
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) throw new Error('Auth failed');
+
+        onlineReady = true;
+        pill.textContent = '🟢 온라인 서버 연결됨';
+        pill.classList.remove('offline');
+
+        await loadPlayerProfile();
+        checkUrlInviteParam();
+      } catch (err) {
+        onlineReady = false;
+        pill.textContent = '🟡 로컬/AI 모드';
+        pill.classList.add('offline');
+        updateProfileUI();
+      }
+    }
+
+    async function loadPlayerProfile() {
+      if (!onlineReady || !currentUser) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'main');
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const data = snap.data();
+          playerProfile.nickname = data.nickname || playerProfile.nickname;
+          playerProfile.trophies = typeof data.trophies === 'number' ? data.trophies : 1000;
+          playerProfile.wins = data.wins || 0;
+          playerProfile.losses = data.losses || 0;
+          if (Array.isArray(data.deck) && data.deck.length === 8 && data.deck.every(id => CARDS[id])) {
+            playerProfile.deck = data.deck;
+          }
+        } else {
+          await savePlayerProfile();
+        }
+        updateProfileUI();
+        renderDeckBuilderUI();
+      } catch (e) {
+        updateProfileUI();
+      }
+    }
+
+    async function savePlayerProfile() {
+      updateProfileUI();
+      if (!onlineReady || !currentUser) return;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'main');
+        await setDoc(ref, {
+          nickname: playerProfile.nickname,
+          trophies: playerProfile.trophies,
+          wins: playerProfile.wins,
+          losses: playerProfile.losses,
+          deck: playerProfile.deck,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    function updateProfileUI() {
+      document.getElementById('nicknameInput').value = playerProfile.nickname;
+      document.getElementById('profileTrophies').textContent = playerProfile.trophies;
+      document.getElementById('profileRecord').textContent = `${playerProfile.wins}승 ${playerProfile.losses}패`;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function buildInviteUrl(code) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', code);
+      return url.toString();
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 초대 URL이 클립보드에 복사되었습니다!');
+      } catch (e) {
+        showToast('방 코드: ' + mp.roomId);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function cleanupMultiplayerListeners() {
+      if (mp.unsubRoom) { mp.unsubRoom(); mp.unsubRoom = null; }
+      if (mp.unsubActions) { mp.unsubActions(); mp.unsubActions = null; }
+      mp.processedActionIds.clear();
+    }
+
+    async function cancelWaitingRoom() {
+      const oldRoomId = mp.roomId;
+      const wasHost = mp.role === 'host';
+      cleanupMultiplayerListeners();
+      mp.active = false;
+      mp.role = 'none';
+      mp.roomId = null;
+      document.getElementById('waitingRoomBox').classList.add('hidden');
+      if (onlineReady && oldRoomId && wasHost) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', oldRoomId));
+        } catch (e) {}
+      }
+    }
+
+    async function createOnlineRoom(isPublicMatchmaking = false) {
+      if (!onlineReady || !currentUser) {
+        showToast('⚠️ 온라인 서버에 연결되지 않아 AI 대전을 이용해주세요.');
+        return;
+      }
+      await cancelWaitingRoom();
+      const code = generateRoomCode();
+      mp.role = 'host';
+      mp.roomId = code;
+
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+      await setDoc(roomRef, {
+        roomId: code,
+        status: 'waiting',
+        isPublic: isPublicMatchmaking,
+        hostId: currentUser.uid,
+        hostName: playerProfile.nickname,
+        guestId: null,
+        guestName: null,
+        createdAt: Date.now()
+      });
+
+      const shareUrl = buildInviteUrl(code);
+      document.getElementById('waitingTitle').textContent = isPublicMatchmaking
+        ? '⚡ 빠른 매칭 대기 중... (친구 초대도 가능)'
+        : '🏰 친구 접속 대기 중... 링크를 공유하세요!';
+      document.getElementById('waitingRoomCode').textContent = code;
+      document.getElementById('waitingShareUrl').textContent = shareUrl;
+      document.getElementById('waitingRoomBox').classList.remove('hidden');
+
+      listenToRoomAsHost(code);
+    }
+
+    function listenToRoomAsHost(code) {
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+      mp.unsubRoom = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.status === 'playing' && data.guestId && !mp.active) {
+          mp.active = true;
+          mp.opponentName = data.guestName || '도전자';
+          document.getElementById('waitingRoomBox').classList.add('hidden');
+          showToast(`⚔️ ${mp.opponentName} 님과 매칭되었습니다!`);
+          listenToGuestActions(code);
+          startGame('online_host');
+        }
+      }, (err) => console.error(err));
+    }
+
+    function listenToGuestActions(code) {
+      const actionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'actions');
+      mp.unsubActions = onSnapshot(actionsCol, (snap) => {
+        snap.docChanges().forEach((change) => {
+          if (change.type !== 'added') return;
+          const id = change.doc.id;
+          if (mp.processedActionIds.has(id)) return;
+          mp.processedActionIds.add(id);
+
+          const act = change.doc.data();
+          if (act.sender === 'guest' && state && state.status === 'playing') {
+            if (act.type === 'playCard') {
+              // Mirror guest coordinates (Guest sees themselves as South/+Z, Host sees Guest as North/-Z)
+              const mirroredX = -act.x;
+              const mirroredZ = -act.z;
+              executeCardEffect('red', act.cardId, mirroredX, mirroredZ);
+            } else if (act.type === 'emote') {
+              triggerKingEmote('red', act.emote);
+            } else if (act.type === 'surrender') {
+              endMatch('win');
+            }
+          }
+        });
+      }, (err) => console.error(err));
+    }
+
+    async function joinOnlineRoom(rawCode) {
+      if (!onlineReady || !currentUser) {
+        showToast('⚠️ 온라인 서버에 연결되지 않았습니다.');
+        return;
+      }
+      const code = (rawCode || '').trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('6자리 방 코드를 입력하세요.');
+        return;
+      }
+      await cancelWaitingRoom();
+
+      try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) {
+          showToast('❌ 존재하지 않는 방 코드입니다.');
+          return;
+        }
+        const data = snap.data();
+        if (data.status !== 'waiting' && data.guestId !== currentUser.uid) {
+          showToast('❌ 이미 전투가 진행 중인 방입니다.');
+          return;
+        }
+
+        mp.role = 'guest';
+        mp.roomId = code;
+        mp.active = true;
+        mp.opponentName = data.hostName || '방장';
+
+        await updateDoc(roomRef, {
+          status: 'playing',
+          guestId: currentUser.uid,
+          guestName: playerProfile.nickname
+        });
+
+        showToast(`⚔️ ${mp.opponentName} 님의 아레나에 입장했습니다!`);
+        startGame('online_guest');
+        listenToRoomAsGuest(code);
+      } catch (e) {
+        showToast('방 입장 중 오류가 발생했습니다.');
+      }
+    }
+
+    function listenToRoomAsGuest(code) {
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+      mp.unsubRoom = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists() || !state) return;
+        const data = snap.data();
+        if (data.status === 'ended' && state.status === 'playing') {
+          const outcome = data.winner === 'guest' ? 'win' : (data.winner === 'host' ? 'lose' : 'draw');
+          endMatch(outcome);
+          return;
+        }
+        if (data.snapshot && state.status === 'playing') {
+          applyHostSnapshotToGuest(data.snapshot);
+        }
+      }, (err) => console.error(err));
+
+      // Also listen to host emotes
+      const actionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms', code, 'actions');
+      mp.unsubActions = onSnapshot(actionsCol, (snap) => {
+        snap.docChanges().forEach((change) => {
+          if (change.type !== 'added') return;
+          const id = change.doc.id;
+          if (mp.processedActionIds.has(id)) return;
+          mp.processedActionIds.add(id);
+          const act = change.doc.data();
+          if (act.sender === 'host' && act.type === 'emote') {
+            triggerKingEmote('red', act.emote);
+          }
+        });
+      }, (err) => console.error(err));
+    }
+
+    async function quickMatchmaking() {
+      if (!onlineReady || !currentUser) {
+        showToast('⚠️ 온라인 서버에 연결되지 않아 AI 대전을 이용해주세요.');
+        return;
+      }
+      showToast('🔍 대전 상대를 찾는 중...');
+      try {
+        const roomsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms');
+        const snap = await getDocs(roomsCol);
+        const now = Date.now();
+        let foundCode = null;
+        snap.forEach((d) => {
+          if (foundCode) return;
+          const r = d.data();
+          if (r.status === 'waiting' && r.isPublic && r.hostId !== currentUser.uid && (now - (r.createdAt || 0)) < 180000) {
+            foundCode = r.roomId;
+          }
+        });
+
+        if (foundCode) {
+          await joinOnlineRoom(foundCode);
+        } else {
+          await createOnlineRoom(true);
+        }
+      } catch (e) {
+        await createOnlineRoom(true);
+      }
+    }
+
+    async function sendOnlineAction(payload) {
+      if (!mp.active || !mp.roomId || !onlineReady) return;
+      try {
+        const actId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', mp.roomId, 'actions', actId);
+        await setDoc(ref, {
+          ...payload,
+          sender: mp.role,
+          ts: Date.now()
+        });
+      } catch (e) {}
+    }
+
+    async function pushHostSnapshot() {
+      if (!mp.active || mp.role !== 'host' || !mp.roomId || !state) return;
+      try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', mp.roomId);
+        const snapshot = {
+          timeLeft: Number(state.timeLeft.toFixed(1)),
+          doubleElixir: state.doubleElixir,
+          suddenDeath: state.suddenDeath,
+          hostCrowns: state.player.crowns,
+          guestCrowns: state.ai.crowns,
+          towers: state.towers.map(t => ({
+            id: t.id, hp: Math.ceil(t.hp), alive: t.alive, active: t.active
+          })),
+          units: state.units.map(u => ({
+            id: u.id,
+            team: u.team,
+            cardId: u.cardId,
+            x: Number(u.x.toFixed(2)),
+            z: Number(u.z.toFixed(2)),
+            hp: Math.ceil(u.hp),
+            maxHp: u.maxHp,
+            charging: !!u.isCharging,
+            chargeRatio: u.chargeTimer ? Math.min(1, u.chargeTimer / 2.5) : 0
+          }))
+        };
+        await updateDoc(roomRef, { snapshot });
+      } catch (e) {}
+    }
+
+    function applyHostSnapshotToGuest(snap) {
+      state.timeLeft = snap.timeLeft;
+      if (snap.doubleElixir && !state.doubleElixir) {
+        state.doubleElixir = true;
+        showBanner('⚡ 2x 엘릭서! ⚡', 2.2);
+        sfx.elixirBoost();
+      }
+      if (snap.suddenDeath && !state.suddenDeath) {
+        state.suddenDeath = true;
+        showBanner('🔥 서든 데스! 🔥', 2.4);
+      }
+
+      // Guest is Blue locally, Host is Red locally
+      state.player.crowns = snap.guestCrowns;
+      state.ai.crowns = snap.hostCrowns;
+
+      // Map Host tower IDs to Guest mirrored towers
+      const idMap = {
+        r_king: 'b_king', r_left: 'b_right', r_right: 'b_left',
+        b_king: 'r_king', b_left: 'r_right', b_right: 'r_left'
+      };
+      for (const st of snap.towers) {
+        const localId = idMap[st.id];
+        const lt = state.towers.find(t => t.id === localId);
+        if (!lt) continue;
+        lt.hp = st.hp;
+        lt.active = st.active;
+        if (lt.alive && !st.alive) {
+          lt.alive = false;
+          lt.meshObj.body.visible = false;
+          lt.meshObj.turret.visible = false;
+          lt.meshObj.rubble.visible = true;
+          lt.hpDom.style.display = 'none';
+          sfx.towerCollapse();
+          triggerShake(0.6, 0.45);
+          spawnParticles3D(lt.x, 2.0, lt.z, 0xfbbf24, 20, 7.5);
+        }
+      }
+
+      // Sync mirrored units
+      const seenIds = new Set();
+      for (const su of snap.units) {
+        seenIds.add(su.id);
+        const localTeam = su.team === 'red' ? 'blue' : 'red';
+        const mx = -su.x;
+        const mz = -su.z;
+
+        let lu = state.units.find(u => u.syncId === su.id);
+        if (!lu) {
+          const card = CARDS[su.cardId];
+          if (!card) continue;
+          lu = createUnitObject(localTeam, card, mx, mz);
+          lu.syncId = su.id;
+          state.units.push(lu);
+        }
+        lu.targetSyncX = mx;
+        lu.targetSyncZ = mz;
+        lu.hp = su.hp;
+        lu.isCharging = su.charging;
+        lu.chargeTimer = su.chargeRatio * 2.5;
+      }
+
+      // Remove dead units
+      const keep = [];
+      for (const u of state.units) {
+        if (u.syncId && !seenIds.has(u.syncId)) {
+          spawnParticles3D(u.x, u.flying ? 2.2 : 0.7, u.z, u.team === 'blue' ? 0x60a5fa : 0xf87171, 7, 4);
+          dynamicActorsGroup.remove(u.meshObj.root);
+          u.hpDom.remove();
+        } else {
+          keep.push(u);
+        }
+      }
+      state.units = keep;
+    }
+
+    function checkUrlInviteParam() {
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = params.get('room');
+      if (roomCode && roomCode.trim().length >= 4) {
+        const clean = roomCode.trim().toUpperCase();
+        document.getElementById('joinCodeInput').value = clean;
+        showToast(`🔗 초대 코드 [${clean}] 자동 입장 중...`);
+        setTimeout(() => joinOnlineRoom(clean), 450);
+      }
+    }
+
+    /* =========================================================================
+       2. PROCEDURAL WEB AUDIO API SOUND SYNTHESIZER
+       ========================================================================= */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone(freq, type, duration, vol = 0.13, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      playNoise(duration, vol = 0.18, filterFreq = 800) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = filterFreq;
+
+          const gain = this.ctx.createGain();
+          const now = this.ctx.currentTime;
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        } catch (e) {}
+      }
+
+      deploy() { this.playTone(310, 'triangle', 0.14, 0.16, 620); }
+      elixirBoost() { this.playTone(580, 'sine', 0.16, 0.12, 940); }
+      swordHit() { this.playTone(210, 'sawtooth', 0.08, 0.07, 75); }
+      heavyHit() { this.playTone(120, 'square', 0.14, 0.14, 48); }
+      whirlwind() { this.playNoise(0.14, 0.13, 1200); this.playTone(340, 'triangle', 0.12, 0.1, 180); }
+      arrowShot() { this.playTone(760, 'triangle', 0.06, 0.04, 320); }
+      rifleShot() { this.playNoise(0.08, 0.11, 1600); this.playTone(280, 'square', 0.07, 0.07, 90); }
+      zap() { this.playNoise(0.22, 0.24, 2400); this.playTone(980, 'sawtooth', 0.18, 0.16, 160); }
+      chargeReady() { this.playTone(440, 'triangle', 0.12, 0.12, 880); }
+      fireballLaunch() { this.playTone(250, 'sawtooth', 0.28, 0.12, 110); }
+      fireballBoom() { this.playNoise(0.48, 0.28, 480); this.playTone(105, 'sine', 0.38, 0.24, 30); }
+      towerCollapse() {
+        this.playNoise(0.65, 0.3, 360);
+        this.playTone(140, 'square', 0.4, 0.18, 38);
+        setTimeout(() => this.playTone(523, 'triangle', 0.22, 0.14), 130);
+        setTimeout(() => this.playTone(659, 'triangle', 0.28, 0.16), 250);
+      }
+      emote() {
+        this.playTone(500, 'sine', 0.09, 0.12, 740);
+        setTimeout(() => this.playTone(740, 'sine', 0.12, 0.12, 620), 85);
+      }
+      victory() {
+        [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.28, 0.16), i * 110));
+      }
+      defeat() {
+        [392, 349, 311, 261].forEach((n, i) => setTimeout(() => this.playTone(n, 'sawtooth', 0.28, 0.11), i * 140));
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    /* =========================================================================
+       3. 16 CARDS DEFINITIONS & PROCEDURAL VECTOR CARD ART
+       ========================================================================= */
+    const CARDS = {
+      knight: {
+        id: 'knight', name: '기사', cost: 3, type: 'troop', typeLabel: '근접',
+        count: 1, hp: 820, damage: 96, atkSpeed: 1.1, range: 1.45, speed: 3.1,
+        radius: 0.72, flying: false, targets: 'ground', splash: 0, bg: '#1e3a8a',
+        desc: '검과 방패로 무장한 균형 잡힌 근접 전사입니다.'
+      },
+      archers: {
+        id: 'archers', name: '궁수', cost: 3, type: 'troop', typeLabel: '원거리',
+        count: 2, hp: 230, damage: 60, atkSpeed: 1.0, range: 6.6, speed: 3.4,
+        radius: 0.56, flying: false, targets: 'both', splash: 0,
+        projSpeed: 18, projType: 'arrow', bg: '#831843',
+        desc: '2명이 함께 출격해 지상과 공중 적을 빠르게 사격합니다.'
+      },
+      skarmy: {
+        id: 'skarmy', name: '해골 군대', cost: 3, type: 'troop', typeLabel: '물량',
+        count: 8, hp: 65, damage: 42, atkSpeed: 0.95, range: 1.15, speed: 4.3,
+        radius: 0.42, flying: false, targets: 'ground', splash: 0, bg: '#334155',
+        desc: '8마리의 해골이 떼로 몰려가 단일 대상 탱커를 순식간에 제압합니다.'
+      },
+      arrows: {
+        id: 'arrows', name: '화살', cost: 3, type: 'spell', typeLabel: '광역화살',
+        damage: 195, towerDamageMult: 0.5, radius: 4.6, knockback: 0.5, bg: '#065f46',
+        desc: '넓은 원형 범위에 3D 화살비를 쏟아부어 물량 유닛을 일소합니다.'
+      },
+      zap: {
+        id: 'zap', name: '감전 마법', cost: 2, type: 'spell', typeLabel: '즉발·기절',
+        damage: 115, towerDamageMult: 0.45, radius: 2.8, stunDuration: 0.8, knockback: 0, bg: '#0284c7',
+        desc: '즉발 3D 번개를 내려 광역 피해와 함께 0.8초 기절 및 타겟을 초기화합니다.'
+      },
+      cannon: {
+        id: 'cannon', name: '대포', cost: 3, type: 'building', typeLabel: '방어건물',
+        hp: 640, damage: 112, atkSpeed: 0.9, range: 7.4, lifetime: 30,
+        radius: 1.1, targets: 'ground', projSpeed: 22, projType: 'cannonball', bg: '#475569',
+        desc: '호그 라이더와 자이언트의 어그로를 끌며 3D 포탑이 회전 사격합니다.'
+      },
+      musketeer: {
+        id: 'musketeer', name: '머스킷병', cost: 4, type: 'troop', typeLabel: '저격',
+        count: 1, hp: 460, damage: 124, atkSpeed: 1.05, range: 8.2, speed: 3.1,
+        radius: 0.68, flying: false, targets: 'both', splash: 0,
+        projSpeed: 24, projType: 'bullet', bg: '#581c87',
+        desc: '긴 사거리와 강력한 단발 화력으로 공중과 지상을 제압합니다.'
+      },
+      dragon: {
+        id: 'dragon', name: '베이비 드래곤', cost: 4, type: 'troop', typeLabel: '공중·광역',
+        count: 1, hp: 680, damage: 82, atkSpeed: 1.45, range: 5.5, speed: 3.7,
+        radius: 0.85, flying: true, targets: 'both', splash: 2.5,
+        projSpeed: 15, projType: 'flame', bg: '#14532d',
+        desc: '날개를 퍼덕이며 공중을 비행하고 화염구로 광역 피해를 입힙니다.'
+      },
+      hog: {
+        id: 'hog', name: '호그 라이더', cost: 4, type: 'troop', typeLabel: '건물돌격',
+        count: 1, hp: 860, damage: 146, atkSpeed: 1.4, range: 1.55, speed: 5.4,
+        radius: 0.82, flying: false, canJumpRiver: true, targets: 'buildings', splash: 0, bg: '#78350f',
+        desc: '강을 포물선으로 3D 점프해 건물과 타워만 노리는 빠른 돌격 유닛입니다.'
+      },
+      valkyrie: {
+        id: 'valkyrie', name: '발키리', cost: 4, type: 'troop', typeLabel: '360°광역',
+        count: 1, hp: 980, damage: 122, atkSpeed: 1.35, range: 1.65, speed: 3.1,
+        radius: 0.78, flying: false, targets: 'ground', splash: 2.3, spinAttack: true, bg: '#9d174d',
+        desc: '주변 360도 모든 지상 적을 회전 도끼로 베어버리는 강인한 여전사입니다.'
+      },
+      minipekka: {
+        id: 'minipekka', name: '미니 P.E.K.K.A', cost: 4, type: 'troop', typeLabel: '고화력',
+        count: 1, hp: 740, damage: 295, atkSpeed: 1.55, range: 1.5, speed: 4.1,
+        radius: 0.74, flying: false, targets: 'ground', splash: 0, heavyHit: true, bg: '#1e1b4b',
+        desc: '단일 대상에게 치명적인 일격을 가하는 날렵한 중갑 전사입니다.'
+      },
+      fireball: {
+        id: 'fireball', name: '파이어볼', cost: 4, type: 'spell', typeLabel: '화염마법',
+        damage: 345, towerDamageMult: 0.65, radius: 3.4, knockback: 2.3, bg: '#7f1d1d',
+        desc: '킹 타워에서 날아가 큰 광역 피해와 넉백을 일으키는 화염 마법입니다.'
+      },
+      giant: {
+        id: 'giant', name: '자이언트', cost: 5, type: 'troop', typeLabel: '탱커',
+        count: 1, hp: 2050, damage: 128, atkSpeed: 1.5, range: 1.65, speed: 2.2,
+        radius: 1.05, flying: false, targets: 'buildings', splash: 0, bg: '#9a3412',
+        desc: '압도적인 체력으로 건물과 타워만 향해 묵직하게 전진하는 거대 탱커입니다.'
+      },
+      wizard: {
+        id: 'wizard', name: '마법사', cost: 5, type: 'troop', typeLabel: '광역마법사',
+        count: 1, hp: 450, damage: 145, atkSpeed: 1.35, range: 7.2, speed: 3.1,
+        radius: 0.7, flying: false, targets: 'both', splash: 2.4,
+        projSpeed: 19, projType: 'flame', bg: '#1d4ed8',
+        desc: '지상과 공중 모두에게 화려한 화염구 광역 피해를 입히는 원거리 마법사입니다.'
+      },
+      prince: {
+        id: 'prince', name: '프린스', cost: 5, type: 'troop', typeLabel: '돌진x2',
+        count: 1, hp: 1120, damage: 175, atkSpeed: 1.35, range: 1.85, speed: 3.3,
+        radius: 0.86, flying: false, targets: 'ground', splash: 0, canCharge: true, bg: '#854d0e',
+        desc: '2.5초 이상 달리면 돌진(Charge) 모드가 발동해 첫 타격에 2배 피해를 입힙니다!'
+      },
+      pekka: {
+        id: 'pekka', name: 'P.E.K.K.A', cost: 7, type: 'troop', typeLabel: '최종병기',
+        count: 1, hp: 2350, damage: 440, atkSpeed: 1.75, range: 1.75, speed: 2.1,
+        radius: 1.12, flying: false, targets: 'ground', splash: 0, heavyHit: true, bg: '#311042',
+        desc: '뿔 달린 검은 갑옷과 빛나는 대검을 든 압도적 파괴력의 최종병기입니다.'
+      }
+    };
+
+    const ALL_CARD_IDS = Object.keys(CARDS);
+
+    function drawCardPortrait(canvas, cardId) {
+      const c = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const card = CARDS[cardId];
+      if (!card) return;
+      c.clearRect(0, 0, w, h);
+
+      const g = c.createRadialGradient(w * 0.5, h * 0.35, 4, w * 0.5, h * 0.5, w * 0.72);
+      g.addColorStop(0, '#475569');
+      g.addColorStop(1, card.bg);
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+
+      c.save();
+      c.translate(w / 2, h / 2);
+
+      if (cardId === 'knight') {
+        c.fillStyle = '#94a3b8';
+        c.beginPath(); c.arc(0, 4, 21, Math.PI, 0); c.lineTo(21, 21); c.lineTo(-21, 21); c.closePath(); c.fill();
+        c.fillStyle = '#1e293b'; c.fillRect(-13, 2, 26, 7);
+        c.fillStyle = '#fbbf24'; c.beginPath(); c.moveTo(-4, -18); c.quadraticCurveTo(0, -32, 14, -20); c.lineTo(4, -14); c.fill();
+        c.strokeStyle = '#e2e8f0'; c.lineWidth = 4; c.beginPath(); c.moveTo(20, 22); c.lineTo(30, -16); c.stroke();
+      } else if (cardId === 'archers') {
+        [-12, 12].forEach((ox, idx) => {
+          c.fillStyle = idx === 0 ? '#ec4899' : '#a855f7';
+          c.beginPath(); c.arc(ox, 2, 12, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#fed7aa';
+          c.beginPath(); c.arc(ox, 4, 7.5, 0, Math.PI * 2); c.fill();
+        });
+        c.strokeStyle = '#fbbf24'; c.lineWidth = 3; c.beginPath(); c.arc(0, 6, 22, -0.7, 0.7); c.stroke();
+      } else if (cardId === 'skarmy') {
+        [[-14, 8], [14, 8], [0, -8]].forEach(([ox, oy]) => {
+          c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(ox, oy, 10, 0, Math.PI * 2); c.fill();
+          c.fillRect(ox - 5, oy + 6, 10, 5);
+          c.fillStyle = '#0f172a'; c.beginPath(); c.arc(ox - 3.5, oy, 2.3, 0, Math.PI * 2); c.arc(ox + 3.5, oy, 2.3, 0, Math.PI * 2); c.fill();
+        });
+      } else if (cardId === 'arrows') {
+        c.strokeStyle = '#fde047'; c.lineWidth = 3;
+        [[-14, -10], [0, -16], [14, -8], [-6, 4], [10, 6]].forEach(([ax, ay]) => {
+          c.beginPath(); c.moveTo(ax - 8, ay - 14); c.lineTo(ax + 8, ay + 14); c.stroke();
+          c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(ax + 8, ay + 14, 3, 0, Math.PI * 2); c.fill();
+        });
+      } else if (cardId === 'zap') {
+        c.fillStyle = '#38bdf8';
+        c.beginPath();
+        c.moveTo(4, -26); c.lineTo(-14, 2); c.lineTo(-2, 2); c.lineTo(-8, 26); c.lineTo(14, -4); c.lineTo(2, -4);
+        c.closePath(); c.fill();
+        c.strokeStyle = '#e0f2fe'; c.lineWidth = 2; c.stroke();
+      } else if (cardId === 'cannon') {
+        c.fillStyle = '#1e293b';
+        c.beginPath(); c.arc(0, 6, 16, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#64748b';
+        c.save(); c.rotate(-0.45); c.fillRect(-6, -24, 12, 28); c.restore();
+        c.fillStyle = '#92400e'; c.fillRect(-18, 12, 36, 9);
+      } else if (cardId === 'musketeer') {
+        c.fillStyle = '#6b21a8'; c.beginPath(); c.ellipse(0, -10, 24, 6, -0.1, 0, Math.PI * 2); c.fill();
+        c.fillRect(-12, -23, 24, 13);
+        c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, 4, 11, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#cbd5e1'; c.lineWidth = 4; c.beginPath(); c.moveTo(-22, 22); c.lineTo(24, 10); c.stroke();
+      } else if (cardId === 'dragon') {
+        c.fillStyle = '#22c55e'; c.beginPath(); c.ellipse(0, 4, 19, 15, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fde047'; c.beginPath(); c.arc(-7, 0, 3.8, 0, Math.PI * 2); c.arc(7, 0, 3.8, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f97316'; c.beginPath(); c.arc(0, 20, 8, 0, Math.PI * 2); c.fill();
+      } else if (cardId === 'hog') {
+        c.fillStyle = '#92400e'; c.beginPath(); c.arc(0, 6, 17, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#111827'; c.fillRect(-4, -20, 8, 15);
+        c.fillStyle = '#f8fafc';
+        c.beginPath(); c.moveTo(-15, 9); c.lineTo(-24, 2); c.lineTo(-13, 15); c.fill();
+        c.beginPath(); c.moveTo(15, 9); c.lineTo(24, 2); c.lineTo(13, 15); c.fill();
+      } else if (cardId === 'valkyrie') {
+        c.fillStyle = '#ea580c'; c.beginPath(); c.arc(0, 2, 16, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, 2, 11, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#e2e8f0'; c.lineWidth = 4;
+        c.beginPath(); c.arc(0, 4, 24, 0.2, Math.PI - 0.2); c.stroke();
+      } else if (cardId === 'minipekka') {
+        c.fillStyle = '#334155'; c.fillRect(-15, -12, 30, 26);
+        c.fillStyle = '#38bdf8'; c.fillRect(-10, -3, 20, 5);
+        c.fillStyle = '#94a3b8';
+        c.beginPath(); c.moveTo(-15, -12); c.lineTo(-22, -22); c.lineTo(-9, -12); c.fill();
+        c.beginPath(); c.moveTo(15, -12); c.lineTo(22, -22); c.lineTo(9, -12); c.fill();
+      } else if (cardId === 'fireball') {
+        const fg = c.createRadialGradient(0, 4, 3, 0, 4, 24);
+        fg.addColorStop(0, '#fef08a'); fg.addColorStop(0.55, '#f97316'); fg.addColorStop(1, 'rgba(220,38,38,0)');
+        c.fillStyle = fg; c.beginPath(); c.arc(0, 4, 24, 0, Math.PI * 2); c.fill();
+      } else if (cardId === 'giant') {
+        c.fillStyle = '#fdba74'; c.beginPath(); c.arc(0, -2, 17, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ea580c'; c.beginPath(); c.arc(0, 7, 17, 0, Math.PI); c.fill();
+      } else if (cardId === 'wizard') {
+        c.fillStyle = '#2563eb'; c.beginPath(); c.arc(0, 2, 16, Math.PI, 0); c.lineTo(16, 18); c.lineTo(-16, 18); c.fill();
+        c.fillStyle = '#fed7aa'; c.beginPath(); c.arc(0, 4, 10, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#f97316'; c.beginPath(); c.arc(16, 10, 8, 0, Math.PI * 2); c.fill();
+      } else if (cardId === 'prince') {
+        c.fillStyle = '#fbbf24'; c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ef4444'; c.fillRect(-3, -24, 6, 12);
+        c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(18, 22); c.lineTo(24, -22); c.lineTo(28, 22); c.fill();
+      } else if (cardId === 'pekka') {
+        c.fillStyle = '#1e1b4b'; c.fillRect(-18, -14, 36, 30);
+        c.fillStyle = '#e879f9'; c.fillRect(-12, -4, 9, 5); c.fillRect(3, -4, 9, 5);
+        c.fillStyle = '#c026d3';
+        c.beginPath(); c.moveTo(-18, -14); c.lineTo(-26, -26); c.lineTo(-10, -14); c.fill();
+        c.beginPath(); c.moveTo(18, -14); c.lineTo(26, -26); c.lineTo(10, -14); c.fill();
+      }
+
+      c.restore();
+    }
+
+    /* =========================================================================
+       4. THREE.JS 3D SCENE, CAMERA ORBIT/ZOOM & ARENA ENVIRONMENT
+       ========================================================================= */
+    const ARENA_W = 24;
+    const ARENA_L = 38;
+    const RIVER_Z_MIN = -1.15;
+    const RIVER_Z_MAX = 1.15;
+    const BRIDGE_X_LEFT = -6.2;
+    const BRIDGE_X_RIGHT = 6.2;
+    const BRIDGE_HALF_W = 1.75;
+
+    const CAMERA_PRESETS = [
+      { name: '전술뷰', yaw: 0, pitch: 0.82, dist: 37.5, target: new THREE.Vector3(0, 0, 1.2) },
+      { name: '로우뷰', yaw: 0, pitch: 0.54, dist: 33.5, target: new THREE.Vector3(0, 1.0, -0.5) },
+      { name: '탑뷰',   yaw: 0, pitch: 1.38, dist: 39.0, target: new THREE.Vector3(0, 0, 0.2) }
+    ];
+    let camPresetIdx = 0;
+    const camOrbit = {
+      yaw: CAMERA_PRESETS[0].yaw,
+      pitch: CAMERA_PRESETS[0].pitch,
+      dist: CAMERA_PRESETS[0].dist,
+      targetYaw: CAMERA_PRESETS[0].yaw,
+      targetPitch: CAMERA_PRESETS[0].pitch,
+      targetDist: CAMERA_PRESETS[0].dist,
+      targetLook: CAMERA_PRESETS[0].target.clone()
+    };
+
+    const threeCanvas = document.getElementById('threeCanvas');
+    const arenaWrapper = document.getElementById('arenaWrapper');
+    const hud3dLayer = document.getElementById('hud3dLayer');
+
+    const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x091224);
+    scene.fog = new THREE.FogExp2(0x091224, 0.01);
+
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 150);
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e3a2f, 0.75);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.08);
+    dirLight.position.set(14, 29, 16);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 72;
+    const dShadow = 24;
+    dirLight.shadow.camera.left = -dShadow;
+    dirLight.shadow.camera.right = dShadow;
+    dirLight.shadow.camera.top = dShadow;
+    dirLight.shadow.camera.bottom = -dShadow;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const dynamicActorsGroup = new THREE.Group();
+    scene.add(dynamicActorsGroup);
+
+    let riverTexture = null;
+    let torchFlames = [];
+    let deployZoneGroup = null;
+    let redLeftZoneMesh = null;
+    let redRightZoneMesh = null;
+    let placementRing = null;
+    let spellRadiusRing = null;
+
+    function createGrassTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      const cols = 12, rows = 18;
+      const cw = c.width / cols, ch = c.height / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          g.fillStyle = (r + col) % 2 === 0 ? '#4d9c3d' : '#438d34';
+          g.fillRect(col * cw, r * ch, cw, ch);
+        }
+      }
+      g.fillStyle = 'rgba(214, 180, 128, 0.5)';
+      const lx = (BRIDGE_X_LEFT + ARENA_W / 2) / ARENA_W * c.width;
+      const rx = (BRIDGE_X_RIGHT + ARENA_W / 2) / ARENA_W * c.width;
+      const pathW = 34;
+      g.fillRect(lx - pathW / 2, 70, pathW, c.height - 140);
+      g.fillRect(rx - pathW / 2, 70, pathW, c.height - 140);
+      g.fillRect(lx - pathW / 2, 70, rx - lx + pathW, 28);
+      g.fillRect(lx - pathW / 2, c.height - 98, rx - lx + pathW, 28);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function buildArenaEnvironment() {
+      const env = new THREE.Group();
+      scene.add(env);
+
+      // Outer Stadium Base
+      const baseMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(ARENA_W + 7, 2.2, ARENA_L + 7),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+      );
+      baseMesh.position.y = -1.15;
+      baseMesh.receiveShadow = true;
+      env.add(baseMesh);
+
+      // Turf
+      const turfMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(ARENA_W, ARENA_L),
+        new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.88 })
+      );
+      turfMesh.rotation.x = -Math.PI / 2;
+      turfMesh.receiveShadow = true;
+      env.add(turfMesh);
+
+      // Animated River
+      const wc = document.createElement('canvas');
+      wc.width = 256; wc.height = 64;
+      const wg = wc.getContext('2d');
+      wg.fillStyle = '#0284c7';
+      wg.fillRect(0, 0, 256, 64);
+      wg.fillStyle = 'rgba(186, 230, 253, 0.5)';
+      for (let i = 0; i < 20; i++) wg.fillRect((i * 37) % 240, (i * 19) % 56, 26, 3);
+      riverTexture = new THREE.CanvasTexture(wc);
+      riverTexture.wrapS = THREE.RepeatWrapping;
+      riverTexture.wrapT = THREE.RepeatWrapping;
+
+      const riverMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(ARENA_W, 0.16, RIVER_Z_MAX - RIVER_Z_MIN),
+        new THREE.MeshStandardMaterial({ map: riverTexture, color: 0x38bdf8, roughness: 0.25, metalness: 0.15 })
+      );
+      riverMesh.position.set(0, 0.02, 0);
+      riverMesh.receiveShadow = true;
+      env.add(riverMesh);
+
+      const bankMat = new THREE.MeshStandardMaterial({ color: 0x6b4f35, roughness: 0.9 });
+      [RIVER_Z_MIN - 0.12, RIVER_Z_MAX + 0.12].forEach(bz => {
+        const bank = new THREE.Mesh(new THREE.BoxGeometry(ARENA_W, 0.24, 0.24), bankMat);
+        bank.position.set(0, 0.08, bz);
+        bank.castShadow = true;
+        bank.receiveShadow = true;
+        env.add(bank);
+      });
+
+      // Two Stone & Wood Bridges
+      const bridgeStoneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 });
+      const bridgeWoodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+      [BRIDGE_X_LEFT, BRIDGE_X_RIGHT].forEach(bx => {
+        const bGroup = new THREE.Group();
+        bGroup.position.set(bx, 0.14, 0);
+
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(BRIDGE_HALF_W * 2, 0.22, 3.1), bridgeStoneMat);
+        deck.castShadow = true; deck.receiveShadow = true; bGroup.add(deck);
+
+        for (let pz = -1.2; pz <= 1.21; pz += 0.48) {
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(BRIDGE_HALF_W * 1.85, 0.06, 0.28), bridgeWoodMat);
+          plank.position.set(0, 0.12, pz); plank.receiveShadow = true; bGroup.add(plank);
+        }
+
+        [-BRIDGE_HALF_W + 0.16, BRIDGE_HALF_W - 0.16].forEach(rx => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 3.1), bridgeStoneMat);
+          rail.position.set(rx, 0.28, 0); rail.castShadow = true; bGroup.add(rail);
+        });
+        env.add(bGroup);
+      });
+
+      // Fortress Perimeter Walls & Royal Banners
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 });
+
+      [-ARENA_W / 2 - 0.6, ARENA_W / 2 + 0.6].forEach(wx => {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, ARENA_L + 1.2), wallMat);
+        wall.position.set(wx, 0.7, 0); wall.castShadow = true; wall.receiveShadow = true; env.add(wall);
+
+        // Spectator stands along side walls
+        const stand = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.4, ARENA_L), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 }));
+        stand.position.set(wx + (wx < 0 ? -1.7 : 1.7), 1.0, 0);
+        stand.receiveShadow = true;
+        env.add(stand);
+      });
+
+      [-ARENA_L / 2 - 0.6, ARENA_L / 2 + 0.6].forEach((wz, idx) => {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(ARENA_W + 2.4, 1.6, 1.2), wallMat);
+        wall.position.set(0, 0.7, wz); wall.castShadow = true; wall.receiveShadow = true; env.add(wall);
+
+        const bannerMat = new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xdc2626 : 0x2563eb, roughness: 0.55 });
+        [-6, 0, 6].forEach(bx => {
+          const banner = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.15, 0.16), bannerMat);
+          banner.position.set(bx, 0.85, wz + (idx === 0 ? 0.62 : -0.62));
+          env.add(banner);
+        });
+      });
+
+      // 4 Corner Pillars + Animated Torches
+      const torchMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+      torchFlames = [];
+      [
+        [-ARENA_W / 2 - 0.6, -ARENA_L / 2 - 0.6],
+        [ARENA_W / 2 + 0.6, -ARENA_L / 2 - 0.6],
+        [-ARENA_W / 2 - 0.6, ARENA_L / 2 + 0.6],
+        [ARENA_W / 2 + 0.6, ARENA_L / 2 + 0.6]
+      ].forEach(([cx, cz]) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.7, 1.8), trimMat);
+        pillar.position.set(cx, 1.25, cz); pillar.castShadow = true; env.add(pillar);
+
+        const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), torchMat);
+        flame.position.set(cx, 2.95, cz); env.add(flame);
+        torchFlames.push(flame);
+      });
+
+      // Deployment Territory Overlay
+      deployZoneGroup = new THREE.Group();
+      deployZoneGroup.visible = false;
+      scene.add(deployZoneGroup);
+
+      const restrictedMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.24, depthWrite: false });
+      const backZone = new THREE.Mesh(new THREE.PlaneGeometry(ARENA_W, 12), restrictedMat);
+      backZone.rotation.x = -Math.PI / 2;
+      backZone.position.set(0, 0.08, -13);
+      deployZoneGroup.add(backZone);
+
+      redLeftZoneMesh = new THREE.Mesh(new THREE.PlaneGeometry(ARENA_W / 2, 5.85), restrictedMat);
+      redLeftZoneMesh.rotation.x = -Math.PI / 2;
+      redLeftZoneMesh.position.set(-ARENA_W / 4, 0.08, -4.075);
+      deployZoneGroup.add(redLeftZoneMesh);
+
+      redRightZoneMesh = new THREE.Mesh(new THREE.PlaneGeometry(ARENA_W / 2, 5.85), restrictedMat);
+      redRightZoneMesh.rotation.x = -Math.PI / 2;
+      redRightZoneMesh.position.set(ARENA_W / 4, 0.08, -4.075);
+      deployZoneGroup.add(redRightZoneMesh);
+
+      // Placement Ghost Ring
+      placementRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.65, 1.05, 32),
+        new THREE.MeshBasicMaterial({ color: 0x60a5fa, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+      );
+      placementRing.rotation.x = -Math.PI / 2;
+      placementRing.position.y = 0.12;
+      placementRing.visible = false;
+      scene.add(placementRing);
+
+      // Spell Area Radius Ring
+      spellRadiusRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.92, 1.0, 48),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthWrite: false })
+      );
+      spellRadiusRing.rotation.x = -Math.PI / 2;
+      spellRadiusRing.position.y = 0.14;
+      spellRadiusRing.visible = false;
+      scene.add(spellRadiusRing);
+    }
+
+    buildArenaEnvironment();
+
+    /* =========================================================================
+       5. 3D TOWERS & 16 CHARACTER / BUILDING MESH BUILDERS
+       ========================================================================= */
+    function createTower3D(towerData) {
+      const group = new THREE.Group();
+      group.position.set(towerData.x, 0, towerData.z);
+
+      const isBlue = towerData.team === 'blue';
+      const isKing = towerData.type === 'king';
+      const teamColor = isBlue ? 0x2563eb : 0xdc2626;
+      const trimColor = isBlue ? 0x60a5fa : 0xf87171;
+
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.72 });
+      const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 });
+      const teamMat = new THREE.MeshStandardMaterial({ color: teamColor, roughness: 0.55 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 });
+
+      const w = isKing ? 3.2 : 2.3;
+      const h = isKing ? 3.8 : 3.0;
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.5, w + 0.5), darkStoneMat);
+      plinth.position.y = 0.25; plinth.castShadow = true; plinth.receiveShadow = true; group.add(plinth);
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), stoneMat);
+      body.position.y = 0.5 + h / 2; body.castShadow = true; body.receiveShadow = true; group.add(body);
+
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.65, w + 0.14), teamMat);
+      band.position.y = 0.5 + h * 0.62; band.castShadow = true; group.add(band);
+
+      const topY = 0.5 + h;
+      const merlonSize = w * 0.24;
+      [-w * 0.36, 0, w * 0.36].forEach(ox => {
+        [-w * 0.36, w * 0.36].forEach(oz => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(merlonSize, 0.4, merlonSize), stoneMat);
+          m.position.set(ox, topY + 0.2, oz); m.castShadow = true; group.add(m);
+        });
+      });
+
+      const turret = new THREE.Group();
+      turret.position.y = topY + 0.25;
+      let kingCannon = null;
+
+      if (isKing) {
+        const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 1.0, 12), teamMat);
+        robe.position.y = 0.5; robe.castShadow = true; turret.add(robe);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfdba74 }));
+        head.position.y = 1.22; turret.add(head);
+
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.28, 0.32, 8), goldMat);
+        crown.position.y = 1.62; turret.add(crown);
+
+        kingCannon = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 1.25, 10), darkStoneMat);
+        kingCannon.rotation.x = Math.PI / 2;
+        kingCannon.position.set(0, 0.68, isBlue ? -0.68 : 0.68);
+        kingCannon.visible = false; // Hidden until King Tower activates!
+        turret.add(kingCannon);
+      } else {
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.62, 1.25, 4), teamMat);
+        roof.rotation.y = Math.PI / 4; roof.position.y = 1.35; roof.castShadow = true; turret.add(roof);
+
+        const archer = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.85, 10), new THREE.MeshStandardMaterial({ color: trimColor }));
+        archer.position.y = 0.42; turret.add(archer);
+      }
+      group.add(turret);
+
+      const rubble = new THREE.Group();
+      rubble.visible = false;
+      for (let i = 0; i < 7; i++) {
+        const chunk = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.4 + Math.random() * 0.45, 0),
+          i % 2 === 0 ? stoneMat : darkStoneMat
+        );
+        const a = (Math.PI * 2 * i) / 7;
+        chunk.position.set(Math.cos(a) * 0.75, 0.3, Math.sin(a) * 0.75);
+        chunk.rotation.set(Math.random(), Math.random(), Math.random());
+        chunk.castShadow = true; chunk.receiveShadow = true;
+        rubble.add(chunk);
+      }
+      group.add(rubble);
+
+      dynamicActorsGroup.add(group);
+      return { group, body, turret, rubble, kingCannon };
+    }
+
+    function createUnitMesh3D(unit) {
+      const root = new THREE.Group();
+      const isBlue = unit.team === 'blue';
+      const teamHex = isBlue ? 0x2563eb : 0xdc2626;
+      const ringHex = isBlue ? 0x60a5fa : 0xf87171;
+
+      const baseRing = new THREE.Mesh(
+        new THREE.RingGeometry(unit.radius * 0.68, unit.radius * 0.96, 24),
+        new THREE.MeshBasicMaterial({ color: ringHex, side: THREE.DoubleSide })
+      );
+      baseRing.rotation.x = -Math.PI / 2;
+      baseRing.position.y = 0.05;
+      root.add(baseRing);
+
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.65 });
+      const teamMat = new THREE.MeshStandardMaterial({ color: teamHex, roughness: 0.5 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.65, roughness: 0.3 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+
+      let weaponPivot = null;
+      let wingLeft = null;
+      let wingRight = null;
+      let chargeAura = null;
+
+      if (unit.cardId === 'knight') {
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.85, 10), teamMat);
+        torso.position.y = 0.55; torso.castShadow = true; bodyPivot.add(torso);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12), steelMat);
+        head.position.y = 1.18; head.castShadow = true; bodyPivot.add(head);
+        const plume = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, 0.42), goldMat);
+        plume.position.set(0, 1.5, -0.05); bodyPivot.add(plume);
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 0.1, 10), teamMat);
+        shield.rotation.x = Math.PI / 2; shield.position.set(-0.44, 0.65, 0.2); bodyPivot.add(shield);
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.45, 0.72, 0.1);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.85, 0.16), steelMat);
+        blade.position.set(0, 0.36, 0.25); blade.rotation.x = 0.45;
+        weaponPivot.add(blade); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'archers') {
+        const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.9, 10), teamMat);
+        cloak.position.y = 0.48; cloak.castShadow = true; bodyPivot.add(cloak);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), skinMat);
+        head.position.y = 1.02; bodyPivot.add(head);
+        const hood = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.4, 10), new THREE.MeshStandardMaterial({ color: 0xdb2777 }));
+        hood.position.y = 1.22; bodyPivot.add(hood);
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.22, 0.68, 0.28);
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 6, 12, Math.PI), goldMat);
+        bow.rotation.y = Math.PI / 2; weaponPivot.add(bow); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'skarmy') {
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 });
+        const ribs = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.48, 8), boneMat);
+        ribs.position.y = 0.35; ribs.castShadow = true; bodyPivot.add(ribs);
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), boneMat);
+        skull.position.y = 0.74; skull.castShadow = true; bodyPivot.add(skull);
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.26, 0.44, 0.1);
+        const dagger = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.1), steelMat);
+        dagger.position.set(0, 0.16, 0.18); dagger.rotation.x = 0.6;
+        weaponPivot.add(dagger); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'cannon') {
+        // Wooden carriage + Rotating Iron Barrel
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 1.5), woodMat);
+        base.position.y = 0.25; base.castShadow = true; base.receiveShadow = true; bodyPivot.add(base);
+
+        [-0.75, 0.75].forEach(wx => {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.14, 12), darkMat);
+          wheel.rotation.z = Math.PI / 2; wheel.position.set(wx, 0.36, 0); bodyPivot.add(wheel);
+        });
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0, 0.68, 0);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 1.45, 14), darkMat);
+        barrel.rotation.x = Math.PI / 2; barrel.position.z = 0.35; barrel.castShadow = true;
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.15, 14), teamMat);
+        rim.rotation.x = Math.PI / 2; rim.position.z = 1.02;
+        weaponPivot.add(barrel, rim);
+        bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'musketeer') {
+        const coat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 0.92, 10), teamMat);
+        coat.position.y = 0.52; coat.castShadow = true; bodyPivot.add(coat);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 10), skinMat);
+        head.position.y = 1.12; bodyPivot.add(head);
+        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.07, 14), darkMat);
+        hatBrim.position.y = 1.32; bodyPivot.add(hatBrim);
+        const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.32, 12), teamMat);
+        hatCrown.position.y = 1.48; bodyPivot.add(hatCrown);
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.24, 0.72, 0.25);
+        const rifle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.15, 8), darkMat);
+        rifle.rotation.x = Math.PI / 2; rifle.position.z = 0.45;
+        weaponPivot.add(rifle); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'dragon') {
+        const dragonMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.55 });
+        const bellyMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.6 });
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 12), dragonMat);
+        torso.scale.set(0.95, 0.9, 1.25); torso.position.y = 0.6; torso.castShadow = true; bodyPivot.add(torso);
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), bellyMat);
+        belly.position.set(0, 0.48, 0.22); bodyPivot.add(belly);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.46, 0.62), dragonMat);
+        head.position.set(0, 0.95, 0.52); head.castShadow = true; bodyPivot.add(head);
+
+        const wingGeo = new THREE.BoxGeometry(0.85, 0.08, 0.55);
+        wingLeft = new THREE.Mesh(wingGeo, teamMat); wingLeft.position.set(-0.68, 0.85, 0); wingLeft.castShadow = true; bodyPivot.add(wingLeft);
+        wingRight = new THREE.Mesh(wingGeo, teamMat); wingRight.position.set(0.68, 0.85, 0); wingRight.castShadow = true; bodyPivot.add(wingRight);
+
+      } else if (unit.cardId === 'hog') {
+        const hogMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+        const riderMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.65 });
+        const hogBody = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.65, 1.25), hogMat);
+        hogBody.position.y = 0.52; hogBody.castShadow = true; bodyPivot.add(hogBody);
+        const snout = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.36, 0.35), new THREE.MeshStandardMaterial({ color: 0xf472b6 }));
+        snout.position.set(0, 0.48, 0.72); bodyPivot.add(snout);
+        const rider = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.75, 10), riderMat);
+        rider.position.set(0, 1.15, -0.05); rider.castShadow = true; bodyPivot.add(rider);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 10), riderMat);
+        head.position.set(0, 1.66, -0.05); bodyPivot.add(head);
+        const mohawk = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.32, 0.42), darkMat);
+        mohawk.position.set(0, 1.94, -0.05); bodyPivot.add(mohawk);
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.45, 1.35, 0.1);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), hogMat);
+        handle.position.y = 0.35;
+        const hammerHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.48), steelMat);
+        hammerHead.position.y = 0.75;
+        weaponPivot.add(handle, hammerHead); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'valkyrie') {
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.6 });
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, 0.9, 10), armorMat);
+        torso.position.y = 0.55; torso.castShadow = true; bodyPivot.add(torso);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), skinMat);
+        head.position.y = 1.16; bodyPivot.add(head);
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), hairMat);
+        hair.position.set(0, 1.24, -0.08); bodyPivot.add(hair);
+
+        // Two-handed Whirlwind Battle Axe
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0, 0.75, 0);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.85, 8), woodMat);
+        shaft.rotation.z = Math.PI / 2; shaft.position.z = 0.55;
+        const axeBlade1 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.42), steelMat);
+        axeBlade1.position.set(0.95, 0, 0.55);
+        const axeBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.42), steelMat);
+        axeBlade2.position.set(-0.95, 0, 0.55);
+        weaponPivot.add(shaft, axeBlade1, axeBlade2);
+        bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'minipekka') {
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.3 });
+        const visorMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.72, 0.56), armorMat);
+        body.position.y = 0.55; body.castShadow = true; bodyPivot.add(body);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.46, 0.52), armorMat);
+        head.position.y = 1.16; head.castShadow = true; bodyPivot.add(head);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.06), visorMat);
+        visor.position.set(0, 1.16, 0.26); bodyPivot.add(visor);
+
+        [-0.28, 0.28].forEach(hx => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.32, 6), steelMat);
+          horn.position.set(hx, 1.48, 0); horn.rotation.z = hx < 0 ? 0.3 : -0.3;
+          bodyPivot.add(horn);
+        });
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.48, 0.72, 0.1);
+        const sword = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.98, 0.24), steelMat);
+        sword.position.set(0, 0.42, 0.25); sword.rotation.x = 0.45;
+        weaponPivot.add(sword); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'giant') {
+        const tunicMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+        const beardMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.7 });
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 1.45, 12), tunicMat);
+        torso.position.y = 0.9; torso.castShadow = true; bodyPivot.add(torso);
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.22, 12), teamMat);
+        belt.position.y = 0.55; bodyPivot.add(belt);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 12, 12), skinMat);
+        head.position.y = 1.92; head.castShadow = true; bodyPivot.add(head);
+        const beard = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.45), beardMat);
+        beard.position.set(0, 1.68, 0.25); bodyPivot.add(beard);
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.82, 1.25, 0.1);
+        const fist = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), skinMat);
+        fist.position.set(0, -0.35, 0.25);
+        weaponPivot.add(fist); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'wizard') {
+        const robeMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.65 });
+        const robe = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.05, 12), robeMat);
+        robe.position.y = 0.55; robe.castShadow = true; bodyPivot.add(robe);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), skinMat);
+        head.position.y = 1.15; bodyPivot.add(head);
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.31, 10, 10), robeMat);
+        hood.position.set(0, 1.2, -0.06); bodyPivot.add(hood);
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.36, 0.85, 0.25);
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+        orb.position.z = 0.25;
+        weaponPivot.add(orb); bodyPivot.add(weaponPivot);
+
+      } else if (unit.cardId === 'prince') {
+        const horseMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 });
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 });
+        const horseBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 1.45), horseMat);
+        horseBody.position.y = 0.62; horseBody.castShadow = true; bodyPivot.add(horseBody);
+        const horseHead = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.55, 0.45), horseMat);
+        horseHead.position.set(0, 1.05, 0.72); bodyPivot.add(horseHead);
+
+        const rider = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.82, 10), armorMat);
+        rider.position.set(0, 1.32, -0.05); rider.castShadow = true; bodyPivot.add(rider);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 10), armorMat);
+        head.position.set(0, 1.86, -0.05); bodyPivot.add(head);
+        const plume = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.35, 0.38), teamMat);
+        plume.position.set(0, 2.15, -0.08); bodyPivot.add(plume);
+
+        // Jousting Lance
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.46, 1.25, 0.1);
+        const lance = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.65, 10), steelMat);
+        lance.rotation.x = Math.PI / 2; lance.position.z = 0.75;
+        weaponPivot.add(lance); bodyPivot.add(weaponPivot);
+
+        // Golden Charge Aura Ring
+        chargeAura = new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1.28, 28),
+          new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+        );
+        chargeAura.rotation.x = -Math.PI / 2;
+        chargeAura.position.y = 0.08;
+        chargeAura.visible = false;
+        root.add(chargeAura);
+
+      } else if (unit.cardId === 'pekka') {
+        const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, metalness: 0.8, roughness: 0.25 });
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.35, 0.96), armorMat);
+        torso.position.y = 0.95; torso.castShadow = true; bodyPivot.add(torso);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.82), armorMat);
+        head.position.y = 1.98; head.castShadow = true; bodyPivot.add(head);
+
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.06), glowMat);
+        eyeL.position.set(-0.22, 1.98, 0.42);
+        const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.06), glowMat);
+        eyeR.position.set(0.22, 1.98, 0.42);
+        bodyPivot.add(eyeL, eyeR);
+
+        [-0.45, 0.45].forEach(hx => {
+          const horn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 6), glowMat);
+          horn.position.set(hx, 2.48, 0); horn.rotation.z = hx < 0 ? 0.35 : -0.35;
+          bodyPivot.add(horn);
+        });
+
+        weaponPivot = new THREE.Group();
+        weaponPivot.position.set(0.82, 1.25, 0.1);
+        const greatsword = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.65, 0.36), steelMat);
+        greatsword.position.set(0, 0.72, 0.35); greatsword.rotation.x = 0.45;
+        weaponPivot.add(greatsword); bodyPivot.add(weaponPivot);
+      }
+
+      root.rotation.y = isBlue ? Math.PI : 0;
+      dynamicActorsGroup.add(root);
+      return { root, bodyPivot, weaponPivot, wingLeft, wingRight, chargeAura };
+    }
+
+    /* =========================================================================
+       6. GAME STATE & MATCH INITIALIZATION
+       ========================================================================= */
+    const DIFFICULTY_CFG = {
+      easy: { aiElixirMult: 0.76, thinkInterval: 1.35 },
+      normal: { aiElixirMult: 1.0, thinkInterval: 0.85 },
+      hard: { aiElixirMult: 1.2, thinkInterval: 0.52 }
+    };
+
+    let state = null;
+    let gameMode = 'ai'; // 'ai' | 'online_host' | 'online_guest'
+    let selectedDifficulty = 'normal';
+    let lastTimestamp = 0;
+    let selectedSlot = -1;
+    let isDraggingCard = false;
+    let pointerGroundPos = { x: 0, z: 0, valid: false };
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function clearDynamic3DObjects() {
+      while (dynamicActorsGroup.children.length > 0) {
+        dynamicActorsGroup.remove(dynamicActorsGroup.children[0]);
+      }
+      hud3dLayer.innerHTML = '';
+    }
+
+    function createInitialState() {
+      clearDynamic3DObjects();
+
+      const pDeck = shuffle(playerProfile.deck);
+      const aDeck = shuffle(ALL_CARD_IDS).slice(0, 8);
+
+      const towers = [
+        { id: 'r_king', team: 'red', type: 'king', lane: 'center', x: 0, z: -15.2, radius: 1.85, hp: 2750, maxHp: 2750, range: 9.0, damage: 66, atkSpeed: 1.0, cooldown: 0, active: false, alive: true, hitFlash: 0 },
+        { id: 'r_left', team: 'red', type: 'princess', lane: 'left', x: -6.2, z: -11.0, radius: 1.4, hp: 1600, maxHp: 1600, range: 9.5, damage: 54, atkSpeed: 0.8, cooldown: 0, active: true, alive: true, hitFlash: 0 },
+        { id: 'r_right', team: 'red', type: 'princess', lane: 'right', x: 6.2, z: -11.0, radius: 1.4, hp: 1600, maxHp: 1600, range: 9.5, damage: 54, atkSpeed: 0.8, cooldown: 0, active: true, alive: true, hitFlash: 0 },
+        { id: 'b_king', team: 'blue', type: 'king', lane: 'center', x: 0, z: 15.2, radius: 1.85, hp: 2750, maxHp: 2750, range: 9.0, damage: 66, atkSpeed: 1.0, cooldown: 0, active: false, alive: true, hitFlash: 0 },
+        { id: 'b_left', team: 'blue', type: 'princess', lane: 'left', x: -6.2, z: 11.0, radius: 1.4, hp: 1600, maxHp: 1600, range: 9.5, damage: 54, atkSpeed: 0.8, cooldown: 0, active: true, alive: true, hitFlash: 0 },
+        { id: 'b_right', team: 'blue', type: 'princess', lane: 'right', x: 6.2, z: 11.0, radius: 1.4, hp: 1600, maxHp: 1600, range: 9.5, damage: 54, atkSpeed: 0.8, cooldown: 0, active: true, alive: true, hitFlash: 0 }
+      ];
+
+      towers.forEach(t => {
+        t.meshObj = createTower3D(t);
+        const tag = document.createElement('div');
+        tag.className = 'tower-hp-tag';
+        tag.innerHTML = `
+          <div class="tower-hp-num">${t.hp}</div>
+          <div class="tower-hp-bar ${t.type === 'king' ? 'king' : ''}">
+            <div class="tower-hp-fill ${t.team}"></div>
+          </div>
+        `;
+        hud3dLayer.appendChild(tag);
+        t.hpDom = tag;
+        t.hpNumDom = tag.querySelector('.tower-hp-num');
+        t.hpFillDom = tag.querySelector('.tower-hp-fill');
+      });
+
+      return {
+        status: 'playing',
+        timeLeft: 180,
+        suddenDeath: false,
+        doubleElixir: false,
+        bannerTimer: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+
+        player: {
+          elixir: 5,
+          lastWholeElixir: 5,
+          hand: pDeck.slice(0, 4),
+          queue: pDeck.slice(4),
+          crowns: 0,
+          stats: { elixirSpent: 0, unitsSpawned: 0, towersDestroyed: 0 }
+        },
+
+        ai: {
+          elixir: 5,
+          hand: aDeck.slice(0, 4),
+          queue: aDeck.slice(4),
+          crowns: 0,
+          thinkTimer: 1.2
+        },
+
+        towers,
+        units: [],
+        projectiles: [],
+        particles: [],
+        shockwaves: [],
+        floatingTexts: [],
+        emotes: [],
+        nextUnitId: 1
+      };
+    }
+
+    /* =========================================================================
+       7. 3D RAYCASTING, PLACEMENT & CARD EXECUTION
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const rayHitPoint = new THREE.Vector3();
+
+    function screenToArenaXZ(clientX, clientY) {
+      const rect = threeCanvas.getBoundingClientRect();
+      const inside = clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
+      const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+      const hit = raycaster.ray.intersectPlane(groundPlane, rayHitPoint);
+      if (!hit) return { x: 0, z: 0, inside: false };
+      return {
+        x: Math.max(-ARENA_W / 2 + 0.8, Math.min(ARENA_W / 2 - 0.8, rayHitPoint.x)),
+        z: Math.max(-ARENA_L / 2 + 1.0, Math.min(ARENA_L / 2 - 1.0, rayHitPoint.z)),
+        inside: inside && Math.abs(rayHitPoint.x) <= ARENA_W / 2 + 1.2 && Math.abs(rayHitPoint.z) <= ARENA_L / 2 + 1.2
+      };
+    }
+
+    function isValidPlacement(team, cardId, x, z) {
+      if (Math.abs(x) > ARENA_W / 2 - 0.7 || Math.abs(z) > ARENA_L / 2 - 0.9) return false;
+      const card = CARDS[cardId];
+      if (!card) return false;
+      if (card.type === 'spell') return true;
+
+      for (const t of state.towers) {
+        if (!t.alive) continue;
+        if (Math.hypot(x - t.x, z - t.z) < t.radius + 0.65) return false;
+      }
+
+      if (team === 'blue') {
+        if (z >= RIVER_Z_MAX + 0.3) return true;
+        const rLeft = state.towers.find(t => t.id === 'r_left');
+        const rRight = state.towers.find(t => t.id === 'r_right');
+        if (!rLeft.alive && x <= 0 && z >= -7.0 && z <= RIVER_Z_MIN - 0.3) return true;
+        if (!rRight.alive && x >= 0 && z >= -7.0 && z <= RIVER_Z_MIN - 0.3) return true;
+        return false;
+      } else {
+        if (z <= RIVER_Z_MIN - 0.3) return true;
+        const bLeft = state.towers.find(t => t.id === 'b_left');
+        const bRight = state.towers.find(t => t.id === 'b_right');
+        if (!bLeft.alive && x <= 0 && z >= RIVER_Z_MAX + 0.3 && z <= 7.0) return true;
+        if (!bRight.alive && x >= 0 && z >= RIVER_Z_MAX + 0.3 && z <= 7.0) return true;
+        return false;
+      }
+    }
+
+    function updatePlacementHelpers() {
+      if (!state || state.status !== 'playing' || selectedSlot === -1) {
+        deployZoneGroup.visible = false;
+        placementRing.visible = false;
+        spellRadiusRing.visible = false;
+        return;
+      }
+
+      const cardId = state.player.hand[selectedSlot];
+      const card = CARDS[cardId];
+      if (!card) return;
+
+      if (card.type === 'troop' || card.type === 'building') {
+        deployZoneGroup.visible = true;
+        const rLeft = state.towers.find(t => t.id === 'r_left');
+        const rRight = state.towers.find(t => t.id === 'r_right');
+        redLeftZoneMesh.visible = rLeft.alive;
+        redRightZoneMesh.visible = rRight.alive;
+      } else {
+        deployZoneGroup.visible = false;
+      }
+
+      if (pointerGroundPos.valid) {
+        const ok = isValidPlacement('blue', cardId, pointerGroundPos.x, pointerGroundPos.z);
+        if (card.type === 'spell') {
+          placementRing.visible = false;
+          spellRadiusRing.visible = true;
+          spellRadiusRing.scale.set(card.radius, card.radius, 1);
+          spellRadiusRing.position.set(pointerGroundPos.x, 0.14, pointerGroundPos.z);
+        } else {
+          spellRadiusRing.visible = false;
+          placementRing.visible = true;
+          placementRing.position.set(pointerGroundPos.x, 0.12, pointerGroundPos.z);
+          placementRing.material.color.setHex(ok ? 0x60a5fa : 0xef4444);
+        }
+      } else {
+        placementRing.visible = false;
+        spellRadiusRing.visible = false;
+      }
+    }
+
+    function playCard(team, slotIndex, x, z) {
+      const side = team === 'blue' ? state.player : state.ai;
+      const cardId = side.hand[slotIndex];
+      const card = CARDS[cardId];
+      if (!card || side.elixir < card.cost) return false;
+      if (!isValidPlacement(team, cardId, x, z)) return false;
+
+      side.elixir -= card.cost;
+      if (team === 'blue') {
+        side.stats.elixirSpent += card.cost;
+        side.stats.unitsSpawned += (card.count || 1);
+      }
+
+      const nextCard = side.queue.shift();
+      side.hand[slotIndex] = nextCard;
+      side.queue.push(cardId);
+
+      // Guest sends action to Host; Host simulates authoritatively
+      if (gameMode === 'online_guest' && team === 'blue') {
+        sendOnlineAction({ type: 'playCard', cardId, x, z });
+        // Immediate local visual feedback for spells
+        if (card.type === 'spell') executeCardEffect('blue', cardId, x, z);
+      } else {
+        executeCardEffect(team, cardId, x, z);
+      }
+
+      if (team === 'blue') renderHandUI();
+      return true;
+    }
+
+    function executeCardEffect(team, cardId, x, z) {
+      const card = CARDS[cardId];
+      if (!card) return;
+
+      if (cardId === 'fireball') {
+        launchFireball3D(team, x, z, card);
+      } else if (cardId === 'arrows') {
+        launchArrowsVolley3D(team, x, z, card);
+      } else if (cardId === 'zap') {
+        castZap3D(team, x, z, card);
+      } else {
+        spawnUnitsOrBuilding3D(team, card, x, z);
+      }
+    }
+
+    function createUnitObject(team, card, ux, uz) {
+      const isBuilding = card.type === 'building';
+      const unit = {
+        id: state.nextUnitId++,
+        team,
+        cardId: card.id,
+        isBuilding,
+        x: ux,
+        z: uz,
+        hp: card.hp,
+        maxHp: card.hp,
+        damage: card.damage,
+        atkSpeed: card.atkSpeed,
+        cooldown: 0.25,
+        range: card.range,
+        speed: card.speed || 0,
+        radius: card.radius,
+        flying: !!card.flying,
+        canJumpRiver: !!card.canJumpRiver,
+        targets: card.targets,
+        splash: card.splash || 0,
+        spinAttack: !!card.spinAttack,
+        heavyHit: !!card.heavyHit,
+        canCharge: !!card.canCharge,
+        chargeTimer: 0,
+        isCharging: false,
+        stunTimer: 0,
+        lifetime: card.lifetime || 0,
+        projSpeed: card.projSpeed || 0,
+        projType: card.projType || 'arrow',
+        walkPhase: Math.random() * Math.PI * 2,
+        atkAnim: 0,
+        jumpY: 0,
+        hitFlash: 0
+      };
+
+      unit.meshObj = createUnitMesh3D(unit);
+      unit.meshObj.root.position.set(ux, 0, uz);
+
+      const hpDom = document.createElement('div');
+      hpDom.className = 'unit-hp-tag';
+      hpDom.style.display = 'none';
+      hpDom.innerHTML = `
+        <div class="unit-hp-bar"><div class="unit-hp-fill ${team}"></div></div>
+        ${unit.canCharge ? '<div class="charge-bar"><div class="charge-fill"></div></div>' : ''}
+      `;
+      hud3dLayer.appendChild(hpDom);
+      unit.hpDom = hpDom;
+      unit.hpFillDom = hpDom.querySelector('.unit-hp-fill');
+      unit.chargeFillDom = hpDom.querySelector('.charge-fill');
+
+      return unit;
+    }
+
+    function spawnUnitsOrBuilding3D(team, card, x, z) {
+      sfx.deploy();
+      const count = card.count || 1;
+      for (let i = 0; i < count; i++) {
+        let ox = 0, oz = 0;
+        if (count === 2) {
+          ox = i === 0 ? -0.85 : 0.85;
+        } else if (count > 2) {
+          const a = (Math.PI * 2 * i) / count;
+          const r = 1.15;
+          ox = Math.cos(a) * r;
+          oz = Math.sin(a) * r;
+        }
+        const ux = Math.max(-ARENA_W / 2 + 0.9, Math.min(ARENA_W / 2 - 0.9, x + ox));
+        const uz = Math.max(-ARENA_L / 2 + 1.1, Math.min(ARENA_L / 2 - 1.1, z + oz));
+
+        const unit = createUnitObject(team, card, ux, uz);
+        state.units.push(unit);
+        spawnParticles3D(ux, 0.4, uz, team === 'blue' ? 0x60a5fa : 0xf87171, 6, 3.2);
+      }
+    }
+
+    function launchFireball3D(team, tx, tz, card) {
+      sfx.fireballLaunch();
+      const king = state.towers.find(t => t.team === team && t.type === 'king');
+      const sx = king ? king.x : 0;
+      const sz = king ? king.z : (team === 'blue' ? 15.2 : -15.2);
+      const dist = Math.hypot(tx - sx, tz - sz);
+      const duration = Math.max(0.5, Math.min(0.88, dist / 28));
+
+      const fbGroup = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 14), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.65 }));
+      fbGroup.add(core, halo);
+      fbGroup.position.set(sx, 4.5, sz);
+      dynamicActorsGroup.add(fbGroup);
+
+      state.projectiles.push({
+        type: 'fireball',
+        team,
+        mesh: fbGroup,
+        sx, sz, x: sx, z: sz, tx, tz,
+        elapsed: 0, duration,
+        damage: card.damage,
+        towerDamageMult: card.towerDamageMult,
+        splash: card.radius,
+        knockback: card.knockback
+      });
+    }
+
+    function launchArrowsVolley3D(team, tx, tz, card) {
+      sfx.arrowShot();
+      const volleyGroup = new THREE.Group();
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      for (let i = 0; i < 18; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * (card.radius * 0.85);
+        const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 6), arrowMat);
+        arrow.position.set(Math.cos(a) * r, (Math.random() - 0.5) * 3.0, Math.sin(a) * r);
+        volleyGroup.add(arrow);
+      }
+      volleyGroup.position.set(tx, 16, tz);
+      dynamicActorsGroup.add(volleyGroup);
+
+      state.projectiles.push({
+        type: 'arrows',
+        team,
+        mesh: volleyGroup,
+        tx, tz,
+        elapsed: 0, duration: 0.42,
+        damage: card.damage,
+        towerDamageMult: card.towerDamageMult,
+        splash: card.radius
+      });
+    }
+
+    function castZap3D(team, tx, tz, card) {
+      sfx.zap();
+      triggerShake(0.28, 0.2);
+
+      // Instant vertical 3D lightning bolt column
+      const boltGeo = new THREE.CylinderGeometry(0.22, 0.55, 18, 8);
+      const boltMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+      const boltMesh = new THREE.Mesh(boltGeo, boltMat);
+      boltMesh.position.set(tx, 9, tz);
+      dynamicActorsGroup.add(boltMesh);
+      state.shockwaves.push({ mesh: boltMesh, elapsed: 0, duration: 0.25, maxR: 0.5, isColumn: true });
+
+      spawnShockwave3D(tx, tz, card.radius, 0x38bdf8);
+      spawnParticles3D(tx, 0.5, tz, 0x7dd3fc, 16, 6.5);
+      addFloatingText3D(tx, 2.2, tz, '⚡ 기절!', '#38bdf8');
+
+      if (gameMode === 'online_guest' && team === 'blue') return; // Host applies damage
+
+      const enemyTeam = team === 'blue' ? 'red' : 'blue';
+      for (const u of state.units) {
+        if (u.team !== enemyTeam || u.hp <= 0) continue;
+        if (Math.hypot(u.x - tx, u.z - tz) <= card.radius + u.radius) {
+          damageUnit(u, card.damage);
+          u.stunTimer = card.stunDuration;
+          u.isCharging = false;
+          u.chargeTimer = 0;
+        }
+      }
+      for (const tw of state.towers) {
+        if (tw.team !== enemyTeam || !tw.alive) continue;
+        if (Math.hypot(tw.x - tx, tw.z - tz) <= card.radius + tw.radius) {
+          const tDmg = Math.round(card.damage * card.towerDamageMult);
+          damageTower(tw, tDmg, team);
+          tw.cooldown = Math.max(tw.cooldown, card.stunDuration);
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. 3D VFX, COMBAT & AI SIMULATION
+       ========================================================================= */
+    function triggerShake(mag, time = 0.28) {
+      state.shakeMag = Math.max(state.shakeMag, mag);
+      state.shakeTime = Math.max(state.shakeTime, time);
+    }
+
+    function showBanner(text, duration = 2.1) {
+      const el = document.getElementById('eventBanner');
+      el.textContent = text;
+      el.classList.add('show');
+      state.bannerTimer = duration;
+    }
+
+    function triggerKingEmote(team, emoteChar) {
+      sfx.emote();
+      const dom = document.createElement('div');
+      dom.className = 'emote-bubble-3d';
+      dom.textContent = emoteChar;
+      hud3dLayer.appendChild(dom);
+      state.emotes.push({ dom, x: 0, y: 6.4, z: team === 'blue' ? 15.2 : -15.2, life: 2.3 });
+    }
+
+    function spawnParticles3D(x, y, z, colorHex, count = 10, speed = 5) {
+      const geo = new THREE.DodecahedronGeometry(0.18, 0);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        dynamicActorsGroup.add(m);
+        const a = Math.random() * Math.PI * 2;
+        const s = (0.3 + Math.random() * 0.7) * speed;
+        state.particles.push({
+          mesh: m,
+          vx: Math.cos(a) * s,
+          vy: 2.2 + Math.random() * speed * 0.85,
+          vz: Math.sin(a) * s,
+          life: 0.4 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function spawnShockwave3D(x, z, maxR, colorHex = 0xf97316) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.3, 0.75, 32),
+        new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.16, z);
+      dynamicActorsGroup.add(ring);
+      state.shockwaves.push({ mesh: ring, elapsed: 0, duration: 0.38, maxR });
+    }
+
+    function addFloatingText3D(x, y, z, text, color = '#fde047') {
+      const el = document.createElement('div');
+      el.className = 'float-dmg';
+      el.style.color = color;
+      el.textContent = text;
+      hud3dLayer.appendChild(el);
+      state.floatingTexts.push({ dom: el, x, y, z, life: 0.95 });
+    }
+
+    function damageTower(tower, dmg, attackerTeam) {
+      if (!tower.alive) return;
+      tower.hp -= dmg;
+      tower.hitFlash = 0.12;
+      if (tower.type === 'king' && !tower.active) {
+        tower.active = true;
+        if (tower.meshObj.kingCannon) tower.meshObj.kingCannon.visible = true;
+        addFloatingText3D(tower.x, 5.2, tower.z, '👑 킹 타워 활성화!', '#fde047');
+      }
+
+      if (tower.hp <= 0) {
+        tower.hp = 0;
+        tower.alive = false;
+        tower.meshObj.body.visible = false;
+        tower.meshObj.turret.visible = false;
+        tower.meshObj.rubble.visible = true;
+        tower.hpDom.style.display = 'none';
+
+        sfx.towerCollapse();
+        triggerShake(0.65, 0.48);
+        spawnParticles3D(tower.x, 2.0, tower.z, 0xfbbf24, 24, 8);
+        spawnParticles3D(tower.x, 1.5, tower.z, 0x94a3b8, 18, 6.5);
+        spawnShockwave3D(tower.x, tower.z, 4.2, 0xfbbf24);
+        addFloatingText3D(tower.x, 3.2, tower.z, '👑 타워 파괴!', '#fde047');
+
+        const friendlyKing = state.towers.find(t => t.team === tower.team && t.type === 'king');
+        if (friendlyKing && !friendlyKing.active) {
+          friendlyKing.active = true;
+          if (friendlyKing.meshObj.kingCannon) friendlyKing.meshObj.kingCannon.visible = true;
+        }
+
+        const winnerSide = attackerTeam === 'blue' ? state.player : state.ai;
+        if (tower.type === 'king') {
+          winnerSide.crowns = 3;
+          if (attackerTeam === 'blue') state.player.stats.towersDestroyed++;
+          updateHudUI();
+          endMatch(attackerTeam === 'blue' ? 'win' : 'lose');
+        } else {
+          winnerSide.crowns += 1;
+          if (attackerTeam === 'blue') state.player.stats.towersDestroyed++;
+          updateHudUI();
+          if (state.suddenDeath) {
+            endMatch(attackerTeam === 'blue' ? 'win' : 'lose');
+          } else {
+            showBanner(attackerTeam === 'blue' ? '👑 크라운 획득!' : '💥 아군 타워 파괴!', 1.8);
+          }
+        }
+      }
+    }
+
+    function damageUnit(unit, dmg) {
+      if (unit.hp <= 0) return;
+      unit.hp -= dmg;
+      unit.hitFlash = 0.1;
+      if (unit.hp <= 0) {
+        spawnParticles3D(unit.x, unit.flying ? 2.2 : 0.7, unit.z, unit.team === 'blue' ? 0x60a5fa : 0xf87171, 8, 4.2);
+        dynamicActorsGroup.remove(unit.meshObj.root);
+        unit.hpDom.remove();
+      }
+    }
+
+    function findTargetForUnit(u) {
+      const enemyTeam = u.team === 'blue' ? 'red' : 'blue';
+      let best = null;
+      let bestDist = Infinity;
+
+      // Buildings (e.g., Cannon) only target enemy troops/buildings in range
+      if (u.isBuilding) {
+        for (const e of state.units) {
+          if (e.team !== enemyTeam || e.hp <= 0) continue;
+          if (e.flying && u.targets === 'ground') continue;
+          const d = Math.hypot(e.x - u.x, e.z - u.z) - e.radius;
+          if (d <= u.range && d < bestDist) {
+            bestDist = d;
+            best = { kind: 'unit', ref: e };
+          }
+        }
+        return best;
+      }
+
+      // Building-targeting units (Giant, Hog Rider) get pulled by enemy defensive buildings!
+      if (u.targets === 'buildings') {
+        for (const e of state.units) {
+          if (e.team !== enemyTeam || e.hp <= 0 || !e.isBuilding) continue;
+          const d = Math.hypot(e.x - u.x, e.z - u.z) - e.radius;
+          if (d <= 8.5 && d < bestDist) {
+            bestDist = d;
+            best = { kind: 'unit', ref: e };
+          }
+        }
+        if (best) return best;
+      } else {
+        const aggroRange = Math.max(7.8, u.range + 2.4);
+        for (const e of state.units) {
+          if (e.team !== enemyTeam || e.hp <= 0) continue;
+          if (e.flying && u.targets === 'ground') continue;
+          const d = Math.hypot(e.x - u.x, e.z - u.z) - e.radius;
+          if (d <= aggroRange && d < bestDist) {
+            bestDist = d;
+            best = { kind: 'unit', ref: e };
+          }
+        }
+        if (best) return best;
+      }
+
+      for (const t of state.towers) {
+        if (t.team !== enemyTeam || !t.alive) continue;
+        const d = Math.hypot(t.x - u.x, t.z - u.z) - t.radius;
+        if (d < bestDist) {
+          bestDist = d;
+          best = { kind: 'tower', ref: t };
+        }
+      }
+      return best;
+    }
+
+    function updateUnits(dt) {
+      // If Guest in online multiplayer, smoothly interpolate host snapshot positions & animate
+      if (gameMode === 'online_guest') {
+        for (const u of state.units) {
+          if (typeof u.targetSyncX === 'number') {
+            const dx = u.targetSyncX - u.x;
+            const dz = u.targetSyncZ - u.z;
+            if (Math.hypot(dx, dz) > 0.03) {
+              u.meshObj.root.rotation.y = Math.atan2(dx, dz);
+              u.walkPhase += dt * 10;
+            }
+            u.x += dx * 0.28;
+            u.z += dz * 0.28;
+          }
+          const bob = u.isBuilding ? 0 : Math.abs(Math.sin(u.walkPhase)) * 0.16;
+          const flyY = u.flying ? (1.85 + Math.sin(u.walkPhase * 0.7) * 0.22) : 0;
+          u.meshObj.root.position.set(u.x, 0, u.z);
+          u.meshObj.bodyPivot.position.y = flyY + bob;
+          if (u.meshObj.chargeAura) u.meshObj.chargeAura.visible = !!u.isCharging;
+        }
+        return;
+      }
+
+      for (const u of state.units) {
+        if (u.hp <= 0) continue;
+        if (u.cooldown > 0) u.cooldown -= dt;
+        if (u.atkAnim > 0) u.atkAnim = Math.max(0, u.atkAnim - dt * 4.5);
+
+        // Building lifetime decay
+        if (u.isBuilding && u.lifetime > 0) {
+          damageUnit(u, (u.maxHp / u.lifetime) * dt);
+          if (u.hp <= 0) continue;
+        }
+
+        // Stun check (Zap)
+        if (u.stunTimer > 0) {
+          u.stunTimer = Math.max(0, u.stunTimer - dt);
+          u.isCharging = false;
+          u.chargeTimer = 0;
+          if (u.meshObj.chargeAura) u.meshObj.chargeAura.visible = false;
+          continue;
+        }
+
+        const target = findTargetForUnit(u);
+        if (!target) {
+          u.isCharging = false;
+          u.chargeTimer = 0;
+          if (u.meshObj.chargeAura) u.meshObj.chargeAura.visible = false;
+          continue;
+        }
+
+        const tx = target.ref.x;
+        const tz = target.ref.z;
+        const dxTarget = tx - u.x;
+        const dzTarget = tz - u.z;
+        const distToEdge = Math.hypot(dxTarget, dzTarget) - target.ref.radius - u.radius;
+
+        const desiredYaw = Math.atan2(dxTarget, dzTarget);
+        if (u.isBuilding && u.meshObj.weaponPivot) {
+          u.meshObj.weaponPivot.rotation.y = desiredYaw;
+        } else {
+          u.meshObj.root.rotation.y = desiredYaw;
+        }
+
+        if (distToEdge <= u.range) {
+          u.jumpY = 0;
+          if (u.cooldown <= 0) {
+            u.cooldown = u.atkSpeed;
+            u.atkAnim = 1;
+
+            if (u.projSpeed > 0) {
+              if (u.projType === 'bullet' || u.projType === 'cannonball') sfx.rifleShot();
+              else sfx.arrowShot();
+
+              const bolt = new THREE.Mesh(
+                u.projType === 'flame' ? new THREE.SphereGeometry(0.32, 8, 8) :
+                u.projType === 'cannonball' ? new THREE.SphereGeometry(0.24, 8, 8) :
+                new THREE.CylinderGeometry(0.05, 0.05, 0.65, 6),
+                new THREE.MeshBasicMaterial({
+                  color: u.projType === 'flame' ? 0xf97316 : (u.projType === 'cannonball' ? 0x1e293b : 0xfef08a)
+                })
+              );
+              if (u.projType === 'arrow') bolt.rotation.x = Math.PI / 2;
+              bolt.position.set(u.x, u.flying ? 2.2 : 0.9, u.z);
+              dynamicActorsGroup.add(bolt);
+
+              state.projectiles.push({
+                type: 'bolt',
+                team: u.team,
+                mesh: bolt,
+                x: u.x, y: u.flying ? 2.2 : 0.9, z: u.z,
+                targetKind: target.kind,
+                targetRef: target.ref,
+                tx, ty: target.kind === 'tower' ? 1.8 : (target.ref.flying ? 2.2 : 0.8), tz,
+                speed: u.projSpeed,
+                damage: u.damage,
+                splash: u.splash
+              });
+            } else if (u.spinAttack) {
+              // Valkyrie 360° Whirlwind Slash
+              sfx.whirlwind();
+              spawnShockwave3D(u.x, u.z, u.splash, 0xf97316);
+              const enemyTeam = u.team === 'blue' ? 'red' : 'blue';
+              for (const e of state.units) {
+                if (e.team !== enemyTeam || e.hp <= 0 || e.flying) continue;
+                if (Math.hypot(e.x - u.x, e.z - u.z) <= u.splash + e.radius) {
+                  damageUnit(e, u.damage);
+                }
+              }
+              for (const tw of state.towers) {
+                if (tw.team !== enemyTeam || !tw.alive) continue;
+                if (Math.hypot(tw.x - u.x, tw.z - u.z) <= u.splash + tw.radius) {
+                  damageTower(tw, u.damage, u.team);
+                }
+              }
+            } else {
+              // Melee attack (check Prince 2x Charge!)
+              let finalDmg = u.damage;
+              if (u.isCharging) {
+                finalDmg *= 2;
+                u.isCharging = false;
+                u.chargeTimer = 0;
+                if (u.meshObj.chargeAura) u.meshObj.chargeAura.visible = false;
+                sfx.heavyHit();
+                triggerShake(0.24, 0.18);
+                spawnParticles3D(tx, 1.0, tz, 0xfde047, 10, 5);
+                addFloatingText3D(tx, 2.5, tz, `⚡ 돌진 -${finalDmg}!`, '#fde047');
+              } else if (u.heavyHit) {
+                sfx.heavyHit();
+                spawnParticles3D(tx, 0.9, tz, 0xe879f9, 6, 3.5);
+              } else {
+                sfx.swordHit();
+              }
+
+              if (target.kind === 'unit') damageUnit(target.ref, finalDmg);
+              else damageTower(target.ref, finalDmg, u.team);
+            }
+          }
+        } else if (!u.isBuilding) {
+          // Prince Charge Timer
+          if (u.canCharge && !u.isCharging) {
+            u.chargeTimer += dt;
+            if (u.chargeTimer >= 2.5) {
+              u.isCharging = true;
+              if (u.meshObj.chargeAura) u.meshObj.chargeAura.visible = true;
+              sfx.chargeReady();
+              addFloatingText3D(u.x, 2.6, u.z, '⚡ 돌진 준비!', '#fde047');
+            }
+          }
+
+          let moveX = tx;
+          let moveZ = tz;
+          const crossesRiver = (u.z < RIVER_Z_MIN && tz > RIVER_Z_MAX) || (u.z > RIVER_Z_MAX && tz < RIVER_Z_MIN);
+          if (!u.flying && !u.canJumpRiver && crossesRiver) {
+            const bridgeX = Math.abs(u.x - BRIDGE_X_LEFT) <= Math.abs(u.x - BRIDGE_X_RIGHT) ? BRIDGE_X_LEFT : BRIDGE_X_RIGHT;
+            if (Math.abs(u.x - bridgeX) > 1.0) {
+              moveX = bridgeX;
+              moveZ = u.z < 0 ? RIVER_Z_MIN - 0.5 : RIVER_Z_MAX + 0.5;
+            } else {
+              moveX = bridgeX;
+              moveZ = 0;
+            }
+          }
+
+          const dx = moveX - u.x;
+          const dz = moveZ - u.z;
+          const len = Math.hypot(dx, dz) || 1;
+          let spd = u.isCharging ? u.speed * 1.65 : u.speed;
+
+          // Hog Rider 3D river jump
+          if (u.canJumpRiver && u.z >= RIVER_Z_MIN - 0.5 && u.z <= RIVER_Z_MAX + 0.5) {
+            const p = (u.z - (RIVER_Z_MIN - 0.5)) / (RIVER_Z_MAX - RIVER_Z_MIN + 1.0);
+            u.jumpY = Math.sin(Math.max(0, Math.min(1, p)) * Math.PI) * 2.2;
+            spd *= 1.35;
+          } else {
+            u.jumpY = Math.max(0, u.jumpY - dt * 8);
+          }
+
+          u.x += (dx / len) * spd * dt;
+          u.z += (dz / len) * spd * dt;
+          u.meshObj.root.rotation.y = Math.atan2(dx, dz);
+          u.walkPhase += dt * (spd * 3.2);
+        }
+
+        u.x = Math.max(-ARENA_W / 2 + 0.8, Math.min(ARENA_W / 2 - 0.8, u.x));
+        u.z = Math.max(-ARENA_L / 2 + 1.0, Math.min(ARENA_L / 2 - 1.0, u.z));
+
+        const bob = u.isBuilding ? 0 : Math.abs(Math.sin(u.walkPhase)) * 0.16;
+        const flyY = u.flying ? (1.85 + Math.sin(u.walkPhase * 0.7) * 0.22) : u.jumpY;
+        u.meshObj.root.position.set(u.x, 0, u.z);
+        u.meshObj.bodyPivot.position.y = flyY + bob;
+        u.meshObj.bodyPivot.rotation.z = u.isBuilding ? 0 : Math.sin(u.walkPhase) * 0.07;
+
+        if (u.meshObj.weaponPivot) {
+          if (u.spinAttack) {
+            u.meshObj.weaponPivot.rotation.y = u.atkAnim > 0 ? u.atkAnim * Math.PI * 2 : 0;
+          } else if (u.isBuilding) {
+            u.meshObj.weaponPivot.position.z = u.atkAnim > 0 ? -Math.sin(u.atkAnim * Math.PI) * 0.22 : 0;
+          } else {
+            u.meshObj.weaponPivot.rotation.x = u.atkAnim > 0 ? Math.sin(u.atkAnim * Math.PI) * 1.35 : 0;
+          }
+        }
+        if (u.meshObj.wingLeft && u.meshObj.wingRight) {
+          const flap = Math.sin(u.walkPhase * 1.8) * 0.55;
+          u.meshObj.wingLeft.rotation.z = flap;
+          u.meshObj.wingRight.rotation.z = -flap;
+        }
+        if (u.meshObj.chargeAura && u.isCharging) {
+          u.meshObj.chargeAura.rotation.z += dt * 5;
+        }
+      }
+
+      // Soft unit separation (Buildings stay anchored)
+      for (let i = 0; i < state.units.length; i++) {
+        const a = state.units[i];
+        if (a.hp <= 0) continue;
+        for (let j = i + 1; j < state.units.length; j++) {
+          const b = state.units[j];
+          if (b.hp <= 0 || a.flying !== b.flying) continue;
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const d = Math.hypot(dx, dz);
+          const minD = a.radius + b.radius + 0.12;
+          if (d > 0 && d < minD) {
+            const push = (minD - d) * 0.35;
+            if (!a.isBuilding) { a.x -= (dx / d) * push; a.z -= (dz / d) * push; }
+            if (!b.isBuilding) { b.x += (dx / d) * push; b.z += (dz / d) * push; }
+          }
+        }
+      }
+
+      state.units = state.units.filter(u => u.hp > 0);
+    }
+
+    function updateTowers(dt) {
+      for (const t of state.towers) {
+        if (!t.alive) continue;
+        if (t.hitFlash > 0) {
+          t.hitFlash = Math.max(0, t.hitFlash - dt);
+          t.meshObj.body.material.emissive.setHex(t.hitFlash > 0 ? 0x666666 : 0x000000);
+        }
+        if (!t.active) continue;
+        if (t.cooldown > 0) {
+          t.cooldown -= dt;
+          continue;
+        }
+
+        const enemyTeam = t.team === 'blue' ? 'red' : 'blue';
+        let nearest = null;
+        let minDist = t.range;
+        for (const u of state.units) {
+          if (u.team !== enemyTeam || u.hp <= 0) continue;
+          const d = Math.hypot(u.x - t.x, u.z - t.z);
+          if (d <= minDist) {
+            minDist = d;
+            nearest = u;
+          }
+        }
+
+        if (nearest) {
+          t.cooldown = t.atkSpeed;
+          t.meshObj.turret.rotation.y = Math.atan2(nearest.x - t.x, nearest.z - t.z);
+          sfx.arrowShot();
+
+          const bolt = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18, 8, 8),
+            new THREE.MeshBasicMaterial({ color: t.team === 'blue' ? 0x93c5fd : 0xfca5a5 })
+          );
+          bolt.position.set(t.x, 3.6, t.z);
+          dynamicActorsGroup.add(bolt);
+
+          state.projectiles.push({
+            type: 'bolt',
+            team: t.team,
+            mesh: bolt,
+            x: t.x, y: 3.6, z: t.z,
+            targetKind: 'unit',
+            targetRef: nearest,
+            tx: nearest.x, ty: nearest.flying ? 2.2 : 0.8, tz: nearest.z,
+            speed: 22,
+            damage: t.damage,
+            splash: 0
+          });
+        }
+      }
+    }
+
+    function updateProjectiles(dt) {
+      const remaining = [];
+      for (const p of state.projectiles) {
+        if (p.type === 'fireball') {
+          p.elapsed += dt;
+          const t = Math.min(1, p.elapsed / p.duration);
+          p.x = p.sx + (p.tx - p.sx) * t;
+          p.z = p.sz + (p.tz - p.sz) * t;
+          const y = 4.2 * (1 - t) + Math.sin(t * Math.PI) * 6.5;
+          p.mesh.position.set(p.x, y, p.z);
+          p.mesh.rotation.y += dt * 10;
+
+          if (Math.random() < 0.65) spawnParticles3D(p.x, y, p.z, Math.random() < 0.5 ? 0xf97316 : 0xfde047, 1, 1.5);
+
+          if (t >= 1) {
+            dynamicActorsGroup.remove(p.mesh);
+            sfx.fireballBoom();
+            triggerShake(0.45, 0.32);
+            spawnParticles3D(p.tx, 0.5, p.tz, 0xf97316, 22, 7.5);
+            spawnParticles3D(p.tx, 0.8, p.tz, 0xfde047, 12, 4.5);
+            spawnShockwave3D(p.tx, p.tz, p.splash, 0xf97316);
+
+            if (gameMode !== 'online_guest') {
+              const enemyTeam = p.team === 'blue' ? 'red' : 'blue';
+              for (const u of state.units) {
+                if (u.team !== enemyTeam || u.hp <= 0) continue;
+                const d = Math.hypot(u.x - p.tx, u.z - p.tz);
+                if (d <= p.splash + u.radius) {
+                  damageUnit(u, p.damage);
+                  if (u.hp > 0 && d > 0.01 && !u.isBuilding) {
+                    u.x = Math.max(-ARENA_W / 2 + 0.8, Math.min(ARENA_W / 2 - 0.8, u.x + ((u.x - p.tx) / d) * p.knockback));
+                    u.z = Math.max(-ARENA_L / 2 + 1.0, Math.min(ARENA_L / 2 - 1.0, u.z + ((u.z - p.tz) / d) * p.knockback));
+                  }
+                }
+              }
+              for (const tw of state.towers) {
+                if (tw.team !== enemyTeam || !tw.alive) continue;
+                if (Math.hypot(tw.x - p.tx, tw.z - p.tz) <= p.splash + tw.radius) {
+                  const tDmg = Math.round(p.damage * p.towerDamageMult);
+                  damageTower(tw, tDmg, p.team);
+                  addFloatingText3D(tw.x, 4.2, tw.z, `-${tDmg}`, '#fb923c');
+                }
+              }
+            }
+          } else {
+            remaining.push(p);
+          }
+        } else if (p.type === 'arrows') {
+          p.elapsed += dt;
+          const t = Math.min(1, p.elapsed / p.duration);
+          p.mesh.position.y = 16 * (1 - t);
+          if (t >= 1) {
+            dynamicActorsGroup.remove(p.mesh);
+            sfx.swordHit();
+            spawnShockwave3D(p.tx, p.tz, p.splash, 0xfef08a);
+            spawnParticles3D(p.tx, 0.3, p.tz, 0xfef08a, 14, 5.5);
+
+            if (gameMode !== 'online_guest') {
+              const enemyTeam = p.team === 'blue' ? 'red' : 'blue';
+              for (const u of state.units) {
+                if (u.team !== enemyTeam || u.hp <= 0) continue;
+                if (Math.hypot(u.x - p.tx, u.z - p.tz) <= p.splash + u.radius) damageUnit(u, p.damage);
+              }
+              for (const tw of state.towers) {
+                if (tw.team !== enemyTeam || !tw.alive) continue;
+                if (Math.hypot(tw.x - p.tx, tw.z - p.tz) <= p.splash + tw.radius) {
+                  const tDmg = Math.round(p.damage * p.towerDamageMult);
+                  damageTower(tw, tDmg, p.team);
+                  addFloatingText3D(tw.x, 4.2, tw.z, `-${tDmg}`, '#fef08a');
+                }
+              }
+            }
+          } else {
+            remaining.push(p);
+          }
+        } else {
+          if (p.targetRef && (p.targetKind === 'unit' ? p.targetRef.hp > 0 : p.targetRef.alive)) {
+            p.tx = p.targetRef.x;
+            p.tz = p.targetRef.z;
+            p.ty = p.targetKind === 'tower' ? 1.8 : (p.targetRef.flying ? 2.2 : 0.8);
+          }
+          const dx = p.tx - p.x;
+          const dy = p.ty - p.y;
+          const dz = p.tz - p.z;
+          const d = Math.hypot(dx, dy, dz);
+          const step = p.speed * dt;
+          if (d <= step + 0.25) {
+            dynamicActorsGroup.remove(p.mesh);
+            if (p.splash > 0) {
+              spawnParticles3D(p.tx, p.ty, p.tz, 0xfb923c, 7, 3.5);
+              const enemyTeam = p.team === 'blue' ? 'red' : 'blue';
+              for (const u of state.units) {
+                if (u.team !== enemyTeam || u.hp <= 0) continue;
+                if (Math.hypot(u.x - p.tx, u.z - p.tz) <= p.splash + u.radius) damageUnit(u, p.damage);
+              }
+              for (const tw of state.towers) {
+                if (tw.team !== enemyTeam || !tw.alive) continue;
+                if (Math.hypot(tw.x - p.tx, tw.z - p.tz) <= p.splash + tw.radius) damageTower(tw, p.damage, p.team);
+              }
+            } else if (p.targetRef) {
+              if (p.targetKind === 'unit' && p.targetRef.hp > 0) damageUnit(p.targetRef, p.damage);
+              else if (p.targetKind === 'tower' && p.targetRef.alive) damageTower(p.targetRef, p.damage, p.team);
+            }
+          } else {
+            p.x += (dx / d) * step;
+            p.y += (dy / d) * step;
+            p.z += (dz / d) * step;
+            p.mesh.position.set(p.x, p.y, p.z);
+            p.mesh.lookAt(p.tx, p.ty, p.tz);
+            remaining.push(p);
+          }
+        }
+      }
+      state.projectiles = remaining;
+    }
+
+    function updateAI(dt) {
+      if (gameMode !== 'ai') return;
+      const cfg = DIFFICULTY_CFG[selectedDifficulty];
+      state.ai.thinkTimer -= dt;
+      if (state.ai.thinkTimer > 0) return;
+      state.ai.thinkTimer = cfg.thinkInterval * (0.85 + Math.random() * 0.3);
+
+      const hand = state.ai.hand;
+      const elixir = state.ai.elixir;
+
+      // 1. Spell counter on clumped troops
+      const spellIdx = hand.findIndex(id => (id === 'fireball' || id === 'arrows' || id === 'zap') && CARDS[id].cost <= elixir);
+      if (spellIdx !== -1) {
+        const blueUnits = state.units.filter(u => u.team === 'blue' && u.z < 3.0);
+        for (const u of blueUnits) {
+          const clump = blueUnits.filter(o => Math.hypot(o.x - u.x, o.z - u.z) <= 3.8);
+          if (clump.length >= 3) {
+            playCard('red', spellIdx, u.x, u.z);
+            return;
+          }
+        }
+      }
+
+      // 2. Defend incoming threats
+      const threats = state.units.filter(u => u.team === 'blue' && u.z < 1.0);
+      if (threats.length > 0) {
+        threats.sort((a, b) => a.z - b.z);
+        const top = threats[0];
+        let counterIdx = -1;
+        if (top.targets === 'buildings') {
+          counterIdx = hand.findIndex(id => (id === 'cannon' || id === 'skarmy' || id === 'minipekka' || id === 'pekka') && CARDS[id].cost <= elixir);
+        } else if (top.flying) {
+          counterIdx = hand.findIndex(id => (id === 'musketeer' || id === 'wizard' || id === 'archers' || id === 'dragon') && CARDS[id].cost <= elixir);
+        } else {
+          counterIdx = hand.findIndex(id => (id === 'valkyrie' || id === 'knight' || id === 'minipekka') && CARDS[id].cost <= elixir);
+        }
+        if (counterIdx === -1) counterIdx = hand.findIndex(id => CARDS[id].type !== 'spell' && CARDS[id].cost <= elixir);
+        if (counterIdx !== -1) {
+          const card = CARDS[hand[counterIdx]];
+          const dx = card.type === 'building' ? 0 : Math.max(-9.5, Math.min(9.5, top.x + (Math.random() - 0.5) * 1.6));
+          const dz = card.type === 'building' ? -6.5 : Math.max(-10.0, Math.min(-2.2, top.z - 2.2));
+          playCard('red', counterIdx, dx, dz);
+          return;
+        }
+      }
+
+      // 3. Launch push
+      if (elixir >= 7.5) {
+        const laneX = Math.random() < 0.5 ? BRIDGE_X_LEFT : BRIDGE_X_RIGHT;
+        let pickIdx = hand.findIndex(id => (id === 'pekka' || id === 'giant' || id === 'prince' || id === 'hog') && CARDS[id].cost <= elixir);
+        if (pickIdx === -1) pickIdx = hand.findIndex(id => CARDS[id].type === 'troop' && CARDS[id].cost <= elixir);
+        if (pickIdx !== -1) {
+          const cardId = hand[pickIdx];
+          const spawnZ = (cardId === 'giant' || cardId === 'pekka') ? -10.5 : -3.5;
+          playCard('red', pickIdx, laneX + (Math.random() - 0.5) * 1.4, spawnZ);
+        }
+      }
+    }
+
+    /* =========================================================================
+       9. 3D-TO-2D SCREEN PROJECTION & SIMULATION LOOP
+       ========================================================================= */
+    const projVec = new THREE.Vector3();
+
+    function projectToScreen(x, y, z) {
+      projVec.set(x, y, z);
+      projVec.project(camera);
+      const rect = threeCanvas.getBoundingClientRect();
+      return {
+        x: (projVec.x * 0.5 + 0.5) * rect.width,
+        y: (-projVec.y * 0.5 + 0.5) * rect.height
+      };
+    }
+
+    function updateProjectedOverlays() {
+      for (const t of state.towers) {
+        if (!t.alive) continue;
+        const pos = projectToScreen(t.x, t.type === 'king' ? 6.0 : 4.7, t.z);
+        t.hpDom.style.left = `${pos.x}px`;
+        t.hpDom.style.top = `${pos.y}px`;
+        t.hpNumDom.textContent = Math.ceil(t.hp);
+        t.hpFillDom.style.width = `${Math.max(0, (t.hp / t.maxHp) * 100)}%`;
+      }
+
+      for (const u of state.units) {
+        const showBar = (u.hp < u.maxHp || u.canCharge) && u.hp > 0;
+        if (showBar) {
+          u.hpDom.style.display = 'flex';
+          const pos = projectToScreen(u.x, u.flying ? 3.2 : (u.cardId === 'pekka' ? 3.1 : 2.15), u.z);
+          u.hpDom.style.left = `${pos.x}px`;
+          u.hpDom.style.top = `${pos.y}px`;
+          u.hpFillDom.style.width = `${Math.max(0, (u.hp / u.maxHp) * 100)}%`;
+          if (u.chargeFillDom) {
+            u.chargeFillDom.style.width = `${Math.min(100, (u.chargeTimer / 2.5) * 100)}%`;
+          }
+        } else {
+          u.hpDom.style.display = 'none';
+        }
+      }
+
+      for (const f of state.floatingTexts) {
+        const pos = projectToScreen(f.x, f.y, f.z);
+        f.dom.style.left = `${pos.x}px`;
+        f.dom.style.top = `${pos.y}px`;
+        f.dom.style.opacity = Math.max(0, f.life / 0.95);
+      }
+
+      for (const e of state.emotes) {
+        const pos = projectToScreen(e.x, e.y, e.z);
+        e.dom.style.left = `${pos.x}px`;
+        e.dom.style.top = `${pos.y}px`;
+      }
+    }
+
+    function update(dt) {
+      if (riverTexture) riverTexture.offset.x -= dt * 0.35;
+      torchFlames.forEach((f, idx) => {
+        f.rotation.y += dt * 3;
+        f.scale.setScalar(0.88 + Math.sin(performance.now() * 0.01 + idx) * 0.16);
+      });
+
+      if (!state || state.status !== 'playing') return;
+
+      if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+      if (state.bannerTimer > 0) {
+        state.bannerTimer -= dt;
+        if (state.bannerTimer <= 0) document.getElementById('eventBanner').classList.remove('show');
+      }
+
+      // Timer & Match Phases (Host or AI runs authoritative clock)
+      if (gameMode !== 'online_guest') {
+        state.timeLeft -= dt;
+        if (!state.suddenDeath && !state.doubleElixir && state.timeLeft <= 60) {
+          state.doubleElixir = true;
+          showBanner('⚡ 2x 엘릭서! ⚡', 2.4);
+          sfx.elixirBoost();
+        }
+
+        if (state.timeLeft <= 0) {
+          if (!state.suddenDeath) {
+            if (state.player.crowns > state.ai.crowns) { endMatch('win'); return; }
+            if (state.ai.crowns > state.player.crowns) { endMatch('lose'); return; }
+            state.suddenDeath = true;
+            state.doubleElixir = true;
+            state.timeLeft = 60;
+            showBanner('🔥 서든 데스! (60초) 🔥', 2.6);
+            sfx.towerCollapse();
+          } else {
+            if (state.player.crowns > state.ai.crowns) endMatch('win');
+            else if (state.ai.crowns > state.player.crowns) endMatch('lose');
+            else endMatch('draw');
+            return;
+          }
+        }
+      }
+
+      // Elixir Regen
+      const baseRate = state.doubleElixir ? (1 / 1.4) : (1 / 2.8);
+      state.player.elixir = Math.min(10, state.player.elixir + baseRate * dt);
+      const wholeElixir = Math.floor(state.player.elixir);
+      if (wholeElixir > state.player.lastWholeElixir) {
+        state.player.lastWholeElixir = wholeElixir;
+        updateCardAffordability();
+      }
+
+      if (gameMode === 'ai') {
+        const aiMult = DIFFICULTY_CFG[selectedDifficulty].aiElixirMult;
+        state.ai.elixir = Math.min(10, state.ai.elixir + baseRate * aiMult * dt);
+        updateAI(dt);
+      }
+
+      updateUnits(dt);
+      if (gameMode !== 'online_guest') {
+        updateTowers(dt);
+      }
+      updateProjectiles(dt);
+      updatePlacementHelpers();
+
+      // Host periodic snapshot sync to Guest (~5 times/sec)
+      if (gameMode === 'online_host') {
+        mp.syncAccum += dt;
+        if (mp.syncAccum >= 0.2) {
+          mp.syncAccum = 0;
+          pushHostSnapshot();
+        }
+      }
+
+      // Particles
+      const aliveParticles = [];
+      for (const p of state.particles) {
+        p.life -= dt;
+        if (p.life <= 0) dynamicActorsGroup.remove(p.mesh);
+        else {
+          p.vy -= 14 * dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y = Math.max(0.05, p.mesh.position.y + p.vy * dt);
+          p.mesh.position.z += p.vz * dt;
+          p.mesh.scale.setScalar(Math.max(0.1, p.life / 0.65));
+          aliveParticles.push(p);
+        }
+      }
+      state.particles = aliveParticles;
+
+      // Shockwaves & Zap columns
+      const aliveWaves = [];
+      for (const w of state.shockwaves) {
+        w.elapsed += dt;
+        const t = w.elapsed / w.duration;
+        if (t >= 1) dynamicActorsGroup.remove(w.mesh);
+        else {
+          if (!w.isColumn) {
+            const s = 1 + t * (w.maxR / 0.6);
+            w.mesh.scale.set(s, s, 1);
+          }
+          w.mesh.material.opacity = (1 - t) * 0.88;
+          aliveWaves.push(w);
+        }
+      }
+      state.shockwaves = aliveWaves;
+
+      // Floating texts
+      const aliveTexts = [];
+      for (const f of state.floatingTexts) {
+        f.life -= dt;
+        f.y += 1.8 * dt;
+        if (f.life <= 0) f.dom.remove();
+        else aliveTexts.push(f);
+      }
+      state.floatingTexts = aliveTexts;
+
+      // Emotes
+      const aliveEmotes = [];
+      for (const e of state.emotes) {
+        e.life -= dt;
+        if (e.life <= 0) e.dom.remove();
+        else aliveEmotes.push(e);
+      }
+      state.emotes = aliveEmotes;
+
+      updateHudUI();
+      updateProjectedOverlays();
+    }
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+
+      // Smooth Camera Orbit + Zoom + Shake
+      camOrbit.yaw += (camOrbit.targetYaw - camOrbit.yaw) * 0.14;
+      camOrbit.pitch += (camOrbit.targetPitch - camOrbit.pitch) * 0.14;
+      camOrbit.dist += (camOrbit.targetDist - camOrbit.dist) * 0.14;
+
+      const cx = camOrbit.targetLook.x + Math.sin(camOrbit.yaw) * Math.cos(camOrbit.pitch) * camOrbit.dist;
+      const cy = camOrbit.targetLook.y + Math.sin(camOrbit.pitch) * camOrbit.dist;
+      const cz = camOrbit.targetLook.z + Math.cos(camOrbit.yaw) * Math.cos(camOrbit.pitch) * camOrbit.dist;
+
+      camera.position.set(cx, cy, cz);
+      if (state && state.shakeTime > 0) {
+        camera.position.x += (Math.random() - 0.5) * state.shakeMag;
+        camera.position.y += (Math.random() - 0.5) * state.shakeMag;
+      }
+      camera.lookAt(camOrbit.targetLook);
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(renderLoop);
+    }
+
+    function resizeViewport() {
+      const rect = arenaWrapper.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height, false);
+    }
+
+    /* =========================================================================
+       10. UI RENDERING, DECK BUILDER & INPUT HANDLERS
+       ========================================================================= */
+    function updateHudUI() {
+      document.getElementById('blueCrowns').textContent = state.player.crowns;
+      document.getElementById('redCrowns').textContent = state.ai.crowns;
+
+      const sec = Math.max(0, Math.ceil(state.timeLeft));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      document.getElementById('timerDisplay').textContent = `0${m}:${s < 10 ? '0' : ''}${s}`;
+
+      const badge = document.getElementById('phaseBadge');
+      const track = document.getElementById('elixirTrack');
+      if (state.suddenDeath) {
+        badge.textContent = '서든 데스!';
+        badge.className = 'timer-badge sudden-death';
+        track.classList.add('double-mode');
+      } else if (state.doubleElixir) {
+        badge.textContent = '2x 엘릭서!';
+        badge.className = 'timer-badge double-elixir';
+        track.classList.add('double-mode');
+      } else {
+        badge.textContent = '일반 전투';
+        badge.className = 'timer-badge';
+        track.classList.remove('double-mode');
+      }
+
+      document.getElementById('elixirNum').textContent = Math.floor(state.player.elixir);
+      document.getElementById('elixirFill').style.width = `${(state.player.elixir / 10) * 100}%`;
+    }
+
+    function renderHandUI() {
+      const slotsEl = document.getElementById('handSlots');
+      slotsEl.innerHTML = '';
+
+      state.player.hand.forEach((cardId, idx) => {
+        const card = CARDS[cardId];
+        const btn = document.createElement('div');
+        btn.className = 'card-btn';
+        if (selectedSlot === idx) btn.classList.add('selected');
+        if (state.player.elixir < card.cost) btn.classList.add('unaffordable');
+
+        btn.innerHTML = `
+          <div class="card-cost">${card.cost}</div>
+          <span class="card-hotkey">${idx + 1}</span>
+          <canvas class="card-art-canvas" width="96" height="92"></canvas>
+          <div class="card-name">${card.name}</div>
+          <div class="card-type-tag">${card.typeLabel}</div>
+        `;
+
+        drawCardPortrait(btn.querySelector('canvas'), cardId);
+
+        btn.addEventListener('pointerdown', (e) => {
+          sfx.unlock();
+          if (state.status !== 'playing') return;
+          selectedSlot = (selectedSlot === idx) ? -1 : idx;
+          isDraggingCard = true;
+          renderHandUI();
+          e.preventDefault();
+        });
+
+        slotsEl.appendChild(btn);
+      });
+
+      const nextId = state.player.queue[0];
+      const nextCard = CARDS[nextId];
+      document.getElementById('nextCardCost').textContent = nextCard.cost;
+      drawCardPortrait(document.getElementById('nextCardCanvas'), nextId);
+    }
+
+    function updateCardAffordability() {
+      const cards = document.querySelectorAll('#handSlots .card-btn');
+      cards.forEach((el, idx) => {
+        const card = CARDS[state.player.hand[idx]];
+        if (!card) return;
+        if (state.player.elixir < card.cost) el.classList.add('unaffordable');
+        else el.classList.remove('unaffordable');
+      });
+    }
+
+    function inspectCard(cardId) {
+      const c = CARDS[cardId];
+      if (!c) return;
+      document.getElementById('inspectName').textContent = `${c.name} (${c.typeLabel})`;
+      document.getElementById('inspectCost').textContent = `💧 ${c.cost} 엘릭서`;
+      const statParts = [];
+      if (c.hp) statParts.push(`체력 ${c.hp}`);
+      if (c.damage) statParts.push(`피해량 ${c.damage}`);
+      if (c.atkSpeed) statParts.push(`공속 ${c.atkSpeed}초`);
+      if (c.range) statParts.push(`사거리 ${c.range}`);
+      if (c.count > 1) statParts.push(`출격 ${c.count}기`);
+      document.getElementById('inspectStats').innerHTML = `
+        <div style="width:100%; color:#93c5fd; font-weight:700;">${statParts.join(' · ')}</div>
+        <div>${c.desc}</div>
+      `;
+    }
+
+    function renderDeckBuilderUI() {
+      const deckGrid = document.getElementById('selectedDeckGrid');
+      const poolGrid = document.getElementById('cardPoolGrid');
+      deckGrid.innerHTML = '';
+      poolGrid.innerHTML = '';
+
+      const totalCost = playerProfile.deck.reduce((sum, id) => sum + (CARDS[id]?.cost || 0), 0);
+      const avgCost = playerProfile.deck.length ? (totalCost / playerProfile.deck.length).toFixed(1) : '0.0';
+      document.getElementById('deckCountText').textContent = playerProfile.deck.length;
+      document.getElementById('avgElixirText').textContent = avgCost;
+
+      // Render 8 selected deck slots
+      for (let i = 0; i < 8; i++) {
+        const cid = playerProfile.deck[i];
+        const slot = document.createElement('div');
+        slot.className = 'mini-deck-slot';
+        if (cid) {
+          const card = CARDS[cid];
+          slot.innerHTML = `
+            <div class="pool-card-cost">${card.cost}</div>
+            <canvas width="72" height="72"></canvas>
+            <span>${card.name}</span>
+          `;
+          drawCardPortrait(slot.querySelector('canvas'), cid);
+          slot.addEventListener('click', () => {
+            inspectCard(cid);
+            playerProfile.deck.splice(i, 1);
+            renderDeckBuilderUI();
+          });
+        } else {
+          slot.style.borderColor = '#475569';
+          slot.style.opacity = '0.5';
+          slot.innerHTML = `<div style="height:48px; display:flex; align-items:center; font-size:11px; color:#94a3b8;">빈 슬롯</div>`;
+        }
+        deckGrid.appendChild(slot);
+      }
+
+      // Render all 16 cards in pool
+      ALL_CARD_IDS.forEach(cid => {
+        const card = CARDS[cid];
+        const inDeck = playerProfile.deck.includes(cid);
+        const item = document.createElement('div');
+        item.className = 'pool-card' + (inDeck ? ' in-deck' : '');
+        item.innerHTML = `
+          <div class="pool-card-cost">${card.cost}</div>
+          <canvas width="88" height="88"></canvas>
+          <div class="pool-card-name">${card.name}</div>
+        `;
+        drawCardPortrait(item.querySelector('canvas'), cid);
+        item.addEventListener('click', () => {
+          inspectCard(cid);
+          const idx = playerProfile.deck.indexOf(cid);
+          if (idx !== -1) {
+            playerProfile.deck.splice(idx, 1);
+          } else {
+            if (playerProfile.deck.length >= 8) {
+              showToast('덱은 최대 8장까지 편성할 수 있습니다. 기존 카드를 먼저 빼주세요.');
+              return;
+            }
+            playerProfile.deck.push(cid);
+          }
+          renderDeckBuilderUI();
+          if (playerProfile.deck.length === 8) savePlayerProfile();
+        });
+        poolGrid.appendChild(item);
+      });
+    }
+
+    // Camera Orbit Drag & Wheel Zoom on 3D Canvas
+    let isOrbitDragging = false;
+    let orbitStartX = 0;
+    let orbitStartY = 0;
+
+    threeCanvas.addEventListener('pointerdown', (e) => {
+      sfx.unlock();
+      if (state && state.status === 'playing' && selectedSlot !== -1) {
+        const res = screenToArenaXZ(e.clientX, e.clientY);
+        if (res.inside && playCard('blue', selectedSlot, res.x, res.z)) {
+          selectedSlot = -1;
+          renderHandUI();
+          return;
+        }
+      }
+      isOrbitDragging = true;
+      orbitStartX = e.clientX;
+      orbitStartY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (isOrbitDragging && selectedSlot === -1) {
+        const dx = e.clientX - orbitStartX;
+        const dy = e.clientY - orbitStartY;
+        orbitStartX = e.clientX;
+        orbitStartY = e.clientY;
+        camOrbit.targetYaw = Math.max(-0.85, Math.min(0.85, camOrbit.targetYaw - dx * 0.0055));
+        camOrbit.targetPitch = Math.max(0.38, Math.min(1.42, camOrbit.targetPitch + dy * 0.0045));
+      }
+      if (!state || state.status !== 'playing') return;
+      const res = screenToArenaXZ(e.clientX, e.clientY);
+      pointerGroundPos = { x: res.x, z: res.z, valid: res.inside };
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      isOrbitDragging = false;
+      if (!state || state.status !== 'playing') return;
+      if (isDraggingCard && selectedSlot !== -1) {
+        const res = screenToArenaXZ(e.clientX, e.clientY);
+        if (res.inside && playCard('blue', selectedSlot, res.x, res.z)) {
+          selectedSlot = -1;
+          renderHandUI();
+        }
+      }
+      isDraggingCard = false;
+    });
+
+    arenaWrapper.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camOrbit.targetDist = Math.max(22, Math.min(48, camOrbit.targetDist + e.deltaY * 0.02));
+    }, { passive: false });
+
+    // Keyboard shortcuts (1~4 to select hand cards, ESC to cancel)
+    window.addEventListener('keydown', (e) => {
+      if (!state || state.status !== 'playing') return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        selectedSlot = (selectedSlot === idx) ? -1 : idx;
+        renderHandUI();
+      } else if (e.key === 'Escape') {
+        selectedSlot = -1;
+        renderHandUI();
+      }
+    });
+
+    function startGame(mode = 'ai') {
+      if (playerProfile.deck.length < 8) {
+        showToast('⚠️ 덱 편성 탭에서 카드 8장을 모두 채워주세요!');
+        return;
+      }
+      sfx.unlock();
+      gameMode = mode;
+      state = createInitialState();
+      selectedSlot = -1;
+      isDraggingCard = false;
+
+      const oppLabel = mode === 'ai'
+        ? `🤖 AI 사령관 (${selectedDifficulty === 'easy' ? '초급' : selectedDifficulty === 'hard' ? '고수' : '중급'})`
+        : `⚔️ ${mp.opponentName}`;
+      document.getElementById('opponentTag').textContent = oppLabel;
+
+      document.getElementById('lobbyOverlay').classList.add('hidden');
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('resultOverlay').classList.add('hidden');
+      resizeViewport();
+      renderHandUI();
+      updateHudUI();
+      showBanner('⚔️ 전투 시작! ⚔️', 1.4);
+    }
+
+    async function endMatch(outcome) {
+      if (!state || state.status === 'ended') return;
+      state.status = 'ended';
+      selectedSlot = -1;
+      updatePlacementHelpers();
+
+      if (gameMode === 'online_host' && mp.roomId && onlineReady) {
+        try {
+          const winnerRole = outcome === 'win' ? 'host' : (outcome === 'lose' ? 'guest' : 'draw');
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', mp.roomId), {
+            status: 'ended',
+            winner: winnerRole
+          });
+        } catch (e) {}
+      }
+
+      const titleEl = document.getElementById('resultTitle');
+      const deltaEl = document.getElementById('resultTrophyDelta');
+      let trophyChange = 0;
+
+      if (outcome === 'win') {
+        titleEl.textContent = '🏆 승리!';
+        titleEl.className = 'result-title win';
+        trophyChange = gameMode === 'ai' ? 15 : 30;
+        playerProfile.trophies += trophyChange;
+        playerProfile.wins += 1;
+        deltaEl.textContent = `+${trophyChange} 🏆`;
+        sfx.victory();
+      } else if (outcome === 'lose') {
+        titleEl.textContent = '💀 패배';
+        titleEl.className = 'result-title lose';
+        trophyChange = gameMode === 'ai' ? 8 : 20;
+        playerProfile.trophies = Math.max(0, playerProfile.trophies - trophyChange);
+        playerProfile.losses += 1;
+        deltaEl.textContent = `-${trophyChange} 🏆`;
+        sfx.defeat();
+      } else {
+        titleEl.textContent = '🤝 무승부';
+        titleEl.className = 'result-title draw';
+        deltaEl.textContent = '+0 🏆';
+      }
+
+      savePlayerProfile();
+
+      document.getElementById('resBlueCrowns').textContent = state.player.crowns;
+      document.getElementById('resRedCrowns').textContent = state.ai.crowns;
+      document.getElementById('statElixir').textContent = state.player.stats.elixirSpent;
+      document.getElementById('statUnits').textContent = state.player.stats.unitsSpawned;
+      document.getElementById('statTowers').textContent = state.player.stats.towersDestroyed;
+      document.getElementById('resultOverlay').classList.remove('hidden');
+    }
+
+    // Lobby Tabs & Controls
+    document.querySelectorAll('.lobby-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.lobby-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const target = tab.dataset.tab;
+        document.getElementById('tabBattle').classList.toggle('hidden', target !== 'battle');
+        document.getElementById('tabDeck').classList.toggle('hidden', target !== 'deck');
+        if (target === 'deck') {
+          renderDeckBuilderUI();
+          inspectCard(playerProfile.deck[0] || 'knight');
+        }
+      });
+    });
+
+    document.getElementById('nicknameInput').addEventListener('change', (e) => {
+      const val = e.target.value.trim();
+      if (val) {
+        playerProfile.nickname = val;
+        savePlayerProfile();
+        showToast('✅ 닉네임이 저장되었습니다.');
+      }
+    });
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedDifficulty = btn.dataset.diff;
+      });
+    });
+
+    document.getElementById('startAiBtn').addEventListener('click', () => startGame('ai'));
+    document.getElementById('quickMatchBtn').addEventListener('click', quickMatchmaking);
+    document.getElementById('createFriendRoomBtn').addEventListener('click', () => createOnlineRoom(false));
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      joinOnlineRoom(document.getElementById('joinCodeInput').value);
+    });
+    document.getElementById('copyInviteBtn').addEventListener('click', () => {
+      copyTextFallback(document.getElementById('waitingShareUrl').textContent);
+    });
+    document.getElementById('cancelRoomBtn').addEventListener('click', cancelWaitingRoom);
+
+    document.getElementById('backToLobbyBtn').addEventListener('click', async () => {
+      await cancelWaitingRoom();
+      document.getElementById('resultOverlay').classList.add('hidden');
+      document.getElementById('lobbyOverlay').classList.remove('hidden');
+    });
+
+    document.getElementById('camBtn').addEventListener('click', (e) => {
+      camPresetIdx = (camPresetIdx + 1) % CAMERA_PRESETS.length;
+      const p = CAMERA_PRESETS[camPresetIdx];
+      camOrbit.targetYaw = p.yaw;
+      camOrbit.targetPitch = p.pitch;
+      camOrbit.targetDist = p.dist;
+      camOrbit.targetLook.copy(p.target);
+      e.currentTarget.textContent = `🎥 ${p.name}`;
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+      if (!state || state.status === 'ended') return;
+      if (gameMode === 'ai') state.status = 'paused';
+      document.getElementById('pauseSubtitle').textContent = gameMode === 'ai'
+        ? 'AI 연습 대전이 일시정지되었습니다.'
+        : '온라인 대전 중입니다. 나가면 패배 처리됩니다.';
+      document.getElementById('pauseOverlay').classList.remove('hidden');
+    });
+
+    document.getElementById('resumeBtn').addEventListener('click', () => {
+      if (!state) return;
+      state.status = 'playing';
+      lastTimestamp = 0;
+      document.getElementById('pauseOverlay').classList.add('hidden');
+    });
+
+    document.getElementById('quitToMenuBtn').addEventListener('click', async () => {
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      if (mp.active) {
+        await sendOnlineAction({ type: 'surrender' });
+        await endMatch('lose');
+      } else {
+        if (state) state.status = 'paused';
+        document.getElementById('lobbyOverlay').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      sfx.unlock();
+      const muted = sfx.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+    });
+
+    const emoteMenu = document.getElementById('emoteMenu');
+    document.getElementById('emoteTrigger').addEventListener('click', () => {
+      sfx.unlock();
+      emoteMenu.classList.toggle('open');
+    });
+
+    document.querySelectorAll('.emote-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!state || state.status !== 'playing') return;
+        const em = btn.dataset.emote;
+        triggerKingEmote('blue', em);
+        if (mp.active) sendOnlineAction({ type: 'emote', emote: em });
+        emoteMenu.classList.remove('open');
+      });
+    });
+
+    window.addEventListener('resize', resizeViewport);
+    window.onload = function () {
+      resizeViewport();
+      state = createInitialState();
+      state.status = 'paused';
+      renderHandUI();
+      renderDeckBuilderUI();
+      updateProjectedOverlays();
+      initFirebaseService();
+      requestAnimationFrame(renderLoop);
+    };
+  </script>
+</body>
+</html>
